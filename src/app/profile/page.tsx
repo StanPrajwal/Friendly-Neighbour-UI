@@ -11,10 +11,13 @@ import {
   Trophy,
   Activity,
   Sparkles,
+  Mail,
+  Users,
+  XCircle,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/api";
-import { Sport, SkillLevel, PlayerSportPreference } from "@/types";
+import { Sport, SkillLevel, PlayerSportPreference, TeamInvitation, TeamMembershipRequest } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card, CardHeader } from "@/components/ui/Card";
@@ -41,9 +44,27 @@ export default function ProfilePage() {
     Record<string, { enabled: boolean; skill_level: SkillLevel; primary_position: string }>
   >({});
 
+  // Team Invitations & Requests
+  const [myInvitations, setMyInvitations] = useState<TeamInvitation[]>([]);
+  const [myRequests, setMyRequests] = useState<TeamMembershipRequest[]>([]);
+
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const loadUserTeamsData = async () => {
+    if (!user) return;
+    try {
+      const [invites, reqs] = await Promise.all([
+        api.getMyInvitations(),
+        api.getMyJoinRequests(),
+      ]);
+      setMyInvitations(invites);
+      setMyRequests(reqs);
+    } catch (e) {
+      console.error("Failed to load user invitations/requests", e);
+    }
+  };
 
   useEffect(() => {
     async function loadSports() {
@@ -57,7 +78,8 @@ export default function ProfilePage() {
       }
     }
     loadSports();
-  }, []);
+    loadUserTeamsData();
+  }, [user?.id]);
 
   useEffect(() => {
     if (profile) {
@@ -170,6 +192,18 @@ export default function ProfilePage() {
     }
   };
 
+  const handleRespondToInvite = async (invitationId: string, status: "ACCEPTED" | "REJECTED") => {
+    try {
+      await api.respondToInvitation(invitationId, status);
+      await loadUserTeamsData();
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (e: unknown) {
+      const err = e as { message?: string };
+      setErrorMessage(err.message || "Failed to update invitation.");
+    }
+  };
+
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       {/* Header Profile Summary */}
@@ -196,6 +230,54 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
+
+      {/* Team Invitations Received */}
+      {myInvitations.filter((i) => i.status === "PENDING").length > 0 && (
+        <Card className="border-indigo-900/60 bg-indigo-950/20">
+          <CardHeader
+            title="Team Invitations Received"
+            description="You have been invited by team captains to join their squad."
+          />
+          <div className="space-y-3">
+            {myInvitations
+              .filter((i) => i.status === "PENDING")
+              .map((inv) => (
+                <div
+                  key={inv.id}
+                  className="flex items-center justify-between p-3.5 rounded-xl bg-zinc-900 border border-zinc-800"
+                >
+                  <div>
+                    <h4 className="font-bold text-sm text-zinc-100">
+                      {inv.team?.name || "Sports Team"}
+                    </h4>
+                    {inv.message && (
+                      <p className="text-xs text-zinc-400 italic mt-0.5">&ldquo;{inv.message}&rdquo;</p>
+                    )}
+                    <span className="text-[11px] text-zinc-500">
+                      Invited by {inv.inviter?.full_name || "Captain"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => handleRespondToInvite(inv.id, "ACCEPTED")}
+                    >
+                      <CheckCircle className="w-3.5 h-3.5 mr-1" /> Accept
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleRespondToInvite(inv.id, "REJECTED")}
+                    >
+                      <XCircle className="w-3.5 h-3.5 mr-1" /> Decline
+                    </Button>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </Card>
+      )}
 
       {saveSuccess && (
         <div className="p-3.5 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs flex items-center gap-2">

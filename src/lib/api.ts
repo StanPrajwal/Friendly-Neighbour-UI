@@ -150,6 +150,146 @@ class ApiClient {
     return this.request<Sport[]>("/sports");
   }
 
+  // --- Team Endpoints ---
+  async getTeams(params: {
+    sport_id?: string;
+    city?: string;
+    search?: string;
+    recruiting_only?: boolean;
+    skip?: number;
+    limit?: number;
+  } = {}): Promise<import("@/types").Team[]> {
+    const query = new URLSearchParams();
+    if (params.sport_id) query.append("sport_id", params.sport_id);
+    if (params.city) query.append("city", params.city);
+    if (params.search) query.append("search", params.search);
+    if (params.recruiting_only) query.append("recruiting_only", "true");
+    if (params.skip) query.append("skip", String(params.skip));
+    if (params.limit) query.append("limit", String(params.limit));
+
+    const qs = query.toString();
+    return this.request<import("@/types").Team[]>(`/teams${qs ? `?${qs}` : ""}`);
+  }
+
+  async getTeam(teamId: string): Promise<import("@/types").Team> {
+    return this.request<import("@/types").Team>(`/teams/${teamId}`);
+  }
+
+  async createTeam(data: {
+    name: string;
+    sport_id: string;
+    city?: string;
+    description?: string;
+    logo_url?: string;
+    is_recruiting?: boolean;
+  }): Promise<import("@/types").Team> {
+    return this.request<import("@/types").Team>("/teams", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateTeam(
+    teamId: string,
+    data: {
+      name?: string;
+      city?: string;
+      description?: string;
+      logo_url?: string;
+      is_recruiting?: boolean;
+    }
+  ): Promise<import("@/types").Team> {
+    return this.request<import("@/types").Team>(`/teams/${teamId}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getTeamMembers(teamId: string): Promise<import("@/types").TeamMember[]> {
+    return this.request<import("@/types").TeamMember[]>(`/teams/${teamId}/members`);
+  }
+
+  async removeTeamMember(teamId: string, userId: string): Promise<void> {
+    return this.request<void>(`/teams/${teamId}/members/${userId}`, {
+      method: "DELETE",
+    });
+  }
+
+  async leaveTeam(teamId: string): Promise<void> {
+    return this.request<void>(`/teams/${teamId}/leave`, {
+      method: "POST",
+    });
+  }
+
+  async transferCaptaincy(teamId: string, newCaptainUserId: string): Promise<import("@/types").Team> {
+    return this.request<import("@/types").Team>(`/teams/${teamId}/transfer-captaincy`, {
+      method: "POST",
+      body: JSON.stringify({ new_captain_user_id: newCaptainUserId }),
+    });
+  }
+
+  // --- Invitations ---
+  async invitePlayer(
+    teamId: string,
+    data: { invitee_id: string; message?: string }
+  ): Promise<import("@/types").TeamInvitation> {
+    return this.request<import("@/types").TeamInvitation>(`/teams/${teamId}/invitations`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getTeamInvitations(teamId: string): Promise<import("@/types").TeamInvitation[]> {
+    return this.request<import("@/types").TeamInvitation[]>(`/teams/${teamId}/invitations`);
+  }
+
+  async getMyInvitations(): Promise<import("@/types").TeamInvitation[]> {
+    return this.request<import("@/types").TeamInvitation[]>("/invitations/me");
+  }
+
+  async respondToInvitation(
+    invitationId: string,
+    status: "ACCEPTED" | "REJECTED"
+  ): Promise<import("@/types").TeamInvitation> {
+    return this.request<import("@/types").TeamInvitation>(`/invitations/${invitationId}/status`, {
+      method: "PUT",
+      body: JSON.stringify({ status }),
+    });
+  }
+
+  // --- Membership Requests ---
+  async requestToJoinTeam(
+    teamId: string,
+    data: { message?: string } = {}
+  ): Promise<import("@/types").TeamMembershipRequest> {
+    return this.request<import("@/types").TeamMembershipRequest>(`/teams/${teamId}/join-requests`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getTeamJoinRequests(teamId: string): Promise<import("@/types").TeamMembershipRequest[]> {
+    return this.request<import("@/types").TeamMembershipRequest[]>(`/teams/${teamId}/join-requests`);
+  }
+
+  async getMyJoinRequests(): Promise<import("@/types").TeamMembershipRequest[]> {
+    return this.request<import("@/types").TeamMembershipRequest[]>("/join-requests/me");
+  }
+
+  async respondToJoinRequest(
+    teamId: string,
+    requestId: string,
+    status: "ACCEPTED" | "REJECTED"
+  ): Promise<import("@/types").TeamMembershipRequest> {
+    return this.request<import("@/types").TeamMembershipRequest>(
+      `/teams/${teamId}/join-requests/${requestId}/status`,
+      {
+        method: "PUT",
+        body: JSON.stringify({ status }),
+      }
+    );
+  }
+
   // --- Health Endpoint ---
   async getHealth(): Promise<{ status: string; database: string }> {
     return this.request<{ status: string; database: string }>("/health");
