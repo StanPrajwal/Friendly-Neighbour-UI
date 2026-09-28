@@ -1,0 +1,477 @@
+"use client";
+
+import React, { useEffect, useState, use } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  Trophy,
+  MapPin,
+  Calendar,
+  Clock,
+  Users,
+  Shield,
+  Zap,
+  LogOut,
+  Trash2,
+  CheckCircle,
+  AlertCircle,
+  ArrowLeft,
+  XCircle,
+  Swords,
+  Send,
+} from "lucide-react";
+import { api } from "@/lib/api";
+import { Match, MatchParticipant, Team } from "@/types";
+import { useAuth } from "@/context/AuthContext";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Card, CardHeader } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { EmptyState } from "@/components/ui/EmptyState";
+
+export default function MatchDetailsPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id: matchId } = use(params);
+  const router = useRouter();
+  const { user } = useAuth();
+
+  const [match, setMatch] = useState<Match | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [joining, setJoining] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [selectedSide, setSelectedSide] = useState("UNASSIGNED");
+
+  // Opponent challenge state
+  const [allTeams, setAllTeams] = useState<Team[]>([]);
+  const [challengeTeamId, setChallengeTeamId] = useState("");
+  const [challengeMessage, setChallengeMessage] = useState("");
+  const [sendingChallenge, setSendingChallenge] = useState(false);
+
+  // Status message
+  const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  const loadMatch = async () => {
+    try {
+      const fetched = await api.getMatch(matchId);
+      setMatch(fetched);
+
+      if (user && fetched.creator_id === user.id && fetched.match_type === "LOOKING_FOR_OPPONENT") {
+        const teams = await api.getTeams({ sport_id: fetched.sport_id });
+        setAllTeams(teams.filter((t) => t.id !== fetched.host_team_id));
+      }
+    } catch (err) {
+      console.error("Failed to load match", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadMatch();
+  }, [matchId, user?.id]);
+
+  if (loading) {
+    return <LoadingSpinner message="Entering match lobby..." className="py-20" />;
+  }
+
+  if (!match) {
+    return (
+      <div className="py-12 max-w-md mx-auto">
+        <EmptyState
+          icon={Trophy}
+          title="Match Not Found"
+          description="This match fixture does not exist or has been removed."
+          actionText="Back to Matches"
+          onAction={() => router.push("/matches")}
+        />
+      </div>
+    );
+  }
+
+  const isCreator = user?.id === match.creator_id;
+  const isCricket = match.sport?.slug === "cricket";
+  const myParticipant = user ? match.participants.find((p) => p.user_id === user.id) : null;
+  const isConfirmed = myParticipant?.status === "CONFIRMED";
+  const isWaitlisted = myParticipant?.status === "WAITLIST";
+
+  const filledSlots = match.total_slots - match.available_slots;
+  const progressPercent = Math.min(100, Math.round((filledSlots / match.total_slots) * 100));
+
+  const handleJoin = async () => {
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+    setJoining(true);
+    setStatusMessage(null);
+    try {
+      const res = await api.joinMatch(matchId, selectedSide);
+      setStatusMessage({ type: "success", text: res.message });
+      await loadMatch();
+    } catch (err: unknown) {
+      const e = err as { message?: string };
+      setStatusMessage({ type: "error", text: e.message || "Failed to join match." });
+    } finally {
+      setJoining(false);
+    }
+  };
+
+  const handleWithdraw = async () => {
+    if (!confirm("Are you sure you want to withdraw from this match?")) return;
+    setWithdrawing(true);
+    setStatusMessage(null);
+    try {
+      await api.withdrawFromMatch(matchId);
+      setStatusMessage({ type: "success", text: "You have withdrawn from the match." });
+      await loadMatch();
+    } catch (err: unknown) {
+      const e = err as { message?: string };
+      setStatusMessage({ type: "error", text: e.message || "Failed to withdraw." });
+    } finally {
+      setWithdrawing(false);
+    }
+  };
+
+  const handleRemoveParticipant = async (targetUserId: string) => {
+    if (!confirm("Remove this player from the roster?")) return;
+    try {
+      await api.removeMatchParticipant(matchId, targetUserId);
+      setStatusMessage({ type: "success", text: "Player removed from roster." });
+      await loadMatch();
+    } catch (err: unknown) {
+      const e = err as { message?: string };
+      setStatusMessage({ type: "error", text: e.message || "Failed to remove player." });
+    }
+  };
+
+  const handleCancelMatch = async () => {
+    if (!confirm("Cancel this match? This cannot be undone.")) return;
+    try {
+      await api.cancelMatch(matchId);
+      setStatusMessage({ type: "success", text: "Match has been cancelled." });
+      await loadMatch();
+    } catch (err: unknown) {
+      const e = err as { message?: string };
+      setStatusMessage({ type: "error", text: e.message || "Failed to cancel match." });
+    }
+  };
+
+  const handleSendChallenge = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!challengeTeamId) return;
+    setSendingChallenge(true);
+    setStatusMessage(null);
+    try {
+      await api.sendMatchChallenge(matchId, {
+        challenged_team_id: challengeTeamId,
+        message: challengeMessage || undefined,
+      });
+      setStatusMessage({ type: "success", text: "Opponent challenge sent!" });
+      setChallengeTeamId("");
+      setChallengeMessage("");
+      await loadMatch();
+    } catch (err: unknown) {
+      const e = err as { message?: string };
+      setStatusMessage({ type: "error", text: e.message || "Failed to send challenge." });
+    } finally {
+      setSendingChallenge(false);
+    }
+  };
+
+  const handleRespondChallenge = async (challengeId: string, status: "ACCEPTED" | "REJECTED") => {
+    try {
+      await api.respondToMatchChallenge(challengeId, status);
+      setStatusMessage({ type: "success", text: `Challenge ${status.toLowerCase()}!` });
+      await loadMatch();
+    } catch (err: unknown) {
+      const e = err as { message?: string };
+      setStatusMessage({ type: "error", text: e.message || "Failed to update challenge." });
+    }
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6">
+      {/* Back button */}
+      <Link
+        href="/matches"
+        className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200 transition-colors"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" /> Back to Matches
+      </Link>
+
+      {/* Main Banner */}
+      <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="w-16 h-16 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-3xl shrink-0">
+              {isCricket ? "🏏" : "⚽"}
+            </div>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl sm:text-2xl font-black text-zinc-100">{match.title}</h1>
+                <Badge variant={isCricket ? "cricket" : "football"}>
+                  {match.match_format}
+                </Badge>
+                <Badge
+                  variant={
+                    match.status === "OPEN"
+                      ? "football"
+                      : match.status === "FULL"
+                      ? "neutral"
+                      : "captain"
+                  }
+                >
+                  {match.status}
+                </Badge>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-300 pt-1">
+                <span className="flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-zinc-500" />
+                  {match.venue_name}{match.city ? `, ${match.city}` : ""}
+                </span>
+                <span className="text-zinc-600">•</span>
+                <span className="flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5 text-zinc-500" />
+                  {new Date(match.scheduled_start_time).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
+                </span>
+                <span className="text-zinc-600">•</span>
+                <span className="flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-zinc-500" />
+                  {new Date(match.scheduled_start_time).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Join / Status Action Controls */}
+          <div className="flex items-center gap-2">
+            {!myParticipant ? (
+              match.status === "OPEN" ? (
+                <Button size="md" onClick={handleJoin} isLoading={joining} className="shadow-lg shadow-emerald-950/60">
+                  <Zap className="w-4 h-4 mr-1.5" /> Join Match
+                </Button>
+              ) : match.status === "FULL" ? (
+                <Button variant="secondary" size="md" onClick={handleJoin} isLoading={joining}>
+                  Join Waitlist
+                </Button>
+              ) : null
+            ) : isConfirmed ? (
+              <div className="flex items-center gap-2">
+                <Badge variant="football" className="py-1.5 px-3 font-bold">
+                  <CheckCircle className="w-3.5 h-3.5 mr-1" /> Confirmed Player
+                </Badge>
+                {!isCreator && (
+                  <Button variant="danger" size="sm" onClick={handleWithdraw} isLoading={withdrawing}>
+                    <LogOut className="w-3.5 h-3.5 mr-1" /> Withdraw
+                  </Button>
+                )}
+              </div>
+            ) : isWaitlisted ? (
+              <div className="flex items-center gap-2">
+                <Badge variant="captain" className="py-1.5 px-3">
+                  On Waitlist
+                </Badge>
+                <Button variant="outline" size="sm" onClick={handleWithdraw} isLoading={withdrawing}>
+                  Withdraw
+                </Button>
+              </div>
+            ) : null}
+
+            {isCreator && match.status !== "CANCELLED" && (
+              <Button variant="outline" size="sm" onClick={handleCancelMatch}>
+                <XCircle className="w-3.5 h-3.5 mr-1 text-red-400" /> Cancel Match
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Capacity Bar */}
+        <div className="pt-2 border-t border-zinc-800/80 space-y-1.5">
+          <div className="flex items-center justify-between text-xs text-zinc-400">
+            <span>Roster Slots</span>
+            <span className={match.available_slots > 0 ? "text-emerald-400 font-bold" : "text-zinc-500"}>
+              {match.available_slots > 0
+                ? `${match.available_slots} of ${match.total_slots} open slots remaining`
+                : `Full (${match.total_slots} players confirmed)`}
+            </span>
+          </div>
+          <div className="w-full h-2.5 rounded-full bg-zinc-800 overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all ${
+                match.available_slots === 0 ? "bg-zinc-600" : "bg-emerald-500"
+              }`}
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+        </div>
+
+        {match.rules_or_notes && (
+          <p className="text-xs text-zinc-400 italic pt-1">
+            Rules & Equipment: &ldquo;{match.rules_or_notes}&rdquo;
+          </p>
+        )}
+      </div>
+
+      {/* Status Notifications */}
+      {statusMessage && (
+        <div
+          className={`p-3.5 rounded-xl border text-xs flex items-center gap-2 ${
+            statusMessage.type === "success"
+              ? "bg-emerald-950/60 border-emerald-800 text-emerald-300"
+              : "bg-red-950/60 border-red-800 text-red-300"
+          }`}
+        >
+          {statusMessage.type === "success" ? (
+            <CheckCircle className="w-4 h-4 shrink-0 text-emerald-400" />
+          ) : (
+            <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+          )}
+          <span>{statusMessage.text}</span>
+        </div>
+      )}
+
+      {/* Opponent Challenge Section (if applicable) */}
+      {match.match_type === "LOOKING_FOR_OPPONENT" && (
+        <Card>
+          <CardHeader
+            title="Team Challenge Lobby"
+            description="Organized between two rival squads. Challenges must be accepted by the opposing captain."
+          />
+
+          {match.opposing_team ? (
+            <div className="flex items-center justify-between p-4 rounded-xl bg-zinc-950/60 border border-emerald-800/40">
+              <div className="flex items-center gap-3">
+                <Swords className="w-6 h-6 text-emerald-400" />
+                <div>
+                  <h4 className="font-bold text-sm text-zinc-100">
+                    {match.host_team?.name || "Host Team"} vs {match.opposing_team.name}
+                  </h4>
+                  <p className="text-xs text-emerald-400 font-semibold">Opponent Confirmed!</p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-xs text-zinc-400">
+                This match is waiting for an opposing team to accept the challenge.
+              </p>
+
+              {/* Challenge sender for host captain */}
+              {isCreator && (
+                <form onSubmit={handleSendChallenge} className="flex flex-col sm:flex-row gap-2">
+                  <select
+                    value={challengeTeamId}
+                    onChange={(e) => setChallengeTeamId(e.target.value)}
+                    className="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    required
+                  >
+                    <option value="">-- Choose Team to Challenge --</option>
+                    {allTeams.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.city || "Area"})
+                      </option>
+                    ))}
+                  </select>
+
+                  <Input
+                    placeholder="Challenge message..."
+                    value={challengeMessage}
+                    onChange={(e) => setChallengeMessage(e.target.value)}
+                    className="text-xs"
+                  />
+
+                  <Button type="submit" size="sm" isLoading={sendingChallenge}>
+                    <Send className="w-3.5 h-3.5 mr-1" /> Send Challenge
+                  </Button>
+                </form>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* Roster & Participant Slots */}
+      <Card>
+        <CardHeader
+          title={`Match Roster (${match.participants.filter((p) => p.status === "CONFIRMED").length}/${match.total_slots})`}
+          description="Confirmed players and open slots."
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {match.participants
+            .filter((p) => p.status === "CONFIRMED")
+            .map((p, idx) => {
+              const isPlayerCaptain = p.user_id === match.creator_id;
+              const canRemove = isCreator && !isPlayerCaptain;
+
+              return (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between p-3 rounded-xl bg-zinc-900/80 border border-zinc-800"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center font-bold text-xs text-zinc-200">
+                      {idx + 1}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-semibold text-xs text-zinc-100">
+                          {p.user?.full_name}
+                        </span>
+                        {isPlayerCaptain && (
+                          <Badge variant="captain">Captain</Badge>
+                        )}
+                      </div>
+                      <span className="text-[11px] text-zinc-500">
+                        Joined {new Date(p.joined_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      </span>
+                    </div>
+                  </div>
+
+                  {canRemove && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveParticipant(p.user_id)}
+                      title="Remove Player"
+                      className="p-1.5 text-zinc-500 hover:text-red-400 hover:bg-zinc-800 rounded-lg transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+
+          {/* Render remaining open slots */}
+          {Array.from({ length: match.available_slots }).map((_, i) => (
+            <div
+              key={`open-slot-${i}`}
+              className="flex items-center justify-between p-3 rounded-xl border border-dashed border-zinc-800/80 bg-zinc-950/30 text-xs text-zinc-500"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full border border-dashed border-zinc-800 flex items-center justify-center text-xs">
+                  {match.total_slots - match.available_slots + i + 1}
+                </div>
+                <span>Available Open Slot</span>
+              </div>
+              {!myParticipant && (
+                <button
+                  type="button"
+                  onClick={handleJoin}
+                  className="text-xs text-emerald-400 hover:underline font-semibold"
+                >
+                  Claim Slot
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}

@@ -6,6 +6,14 @@ export type TeamRole = "CAPTAIN" | "VICE_CAPTAIN" | "MEMBER";
 
 export type RequestStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "CANCELLED";
 
+export type MatchType = "LOOKING_FOR_PLAYERS" | "LOOKING_FOR_OPPONENT" | "OPEN_COMMUNITY";
+
+export type MatchStatus = "DRAFT" | "OPEN" | "FULL" | "LIVE" | "COMPLETED" | "CANCELLED";
+
+export type ParticipantStatus = "CONFIRMED" | "WAITLIST" | "WITHDRAWN";
+
+export type ChallengeStatus = "SENT" | "ACCEPTED" | "REJECTED" | "WITHDRAWN" | "EXPIRED";
+
 export interface Sport {
   id: string;
   name: string;
@@ -98,6 +106,67 @@ export interface TeamMembershipRequest {
   responded_at?: string | null;
   team?: Team | null;
   user?: User | null;
+}
+
+export interface MatchParticipant {
+  id: string;
+  match_id: string;
+  user_id: string;
+  team_side: string;
+  status: ParticipantStatus;
+  joined_at: string;
+  user?: User | null;
+}
+
+export interface MatchChallenge {
+  id: string;
+  match_id: string;
+  challenger_team_id: string;
+  challenged_team_id: string;
+  status: ChallengeStatus;
+  message?: string | null;
+  created_at: string;
+  responded_at?: string | null;
+  challenger_team?: Team | null;
+  challenged_team?: Team | null;
+}
+
+export interface Match {
+  id: string;
+  title: string;
+  sport_id: string;
+  creator_id: string;
+  host_team_id?: string | null;
+  opposing_team_id?: string | null;
+  match_type: MatchType;
+  status: MatchStatus;
+  match_format: string;
+  team_size: number;
+  total_slots: number;
+  available_slots: number;
+  venue_name: string;
+  venue_address?: string | null;
+  city?: string | null;
+  scheduled_start_time: string;
+  scheduled_end_time?: string | null;
+  skill_level: string;
+  rules_or_notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  sport?: Sport | null;
+  creator?: User | null;
+  host_team?: Team | null;
+  opposing_team?: Team | null;
+  participants: MatchParticipant[];
+  participant_count: number;
+}
+
+export interface MatchJoinResponse {
+  message: string;
+  match_id: string;
+  participant: MatchParticipant;
+  remaining_slots: number;
+  match_status: MatchStatus;
 }
 
 export interface TokenResponse {

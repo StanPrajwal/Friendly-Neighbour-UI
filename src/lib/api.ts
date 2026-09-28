@@ -290,6 +290,124 @@ class ApiClient {
     );
   }
 
+  // --- Match Endpoints ---
+  async getMatches(params: {
+    sport_id?: string;
+    city?: string;
+    date_str?: string;
+    available_slots_only?: boolean;
+    match_type?: string;
+    skill_level?: string;
+    search?: string;
+    skip?: number;
+    limit?: number;
+  } = {}): Promise<import("@/types").Match[]> {
+    const query = new URLSearchParams();
+    if (params.sport_id) query.append("sport_id", params.sport_id);
+    if (params.city) query.append("city", params.city);
+    if (params.date_str) query.append("date_str", params.date_str);
+    if (params.available_slots_only) query.append("available_slots_only", "true");
+    if (params.match_type) query.append("match_type", params.match_type);
+    if (params.skill_level) query.append("skill_level", params.skill_level);
+    if (params.search) query.append("search", params.search);
+    if (params.skip) query.append("skip", String(params.skip));
+    if (params.limit) query.append("limit", String(params.limit));
+
+    const qs = query.toString();
+    return this.request<import("@/types").Match[]>(`/matches${qs ? `?${qs}` : ""}`);
+  }
+
+  async getMatch(matchId: string): Promise<import("@/types").Match> {
+    return this.request<import("@/types").Match>(`/matches/${matchId}`);
+  }
+
+  async createMatch(data: {
+    title: string;
+    sport_id: string;
+    host_team_id?: string;
+    match_type: string;
+    match_format: string;
+    team_size: number;
+    total_slots: number;
+    venue_name: string;
+    venue_address?: string;
+    city?: string;
+    scheduled_start_time: string;
+    scheduled_end_time?: string;
+    skill_level?: string;
+    rules_or_notes?: string;
+  }): Promise<import("@/types").Match> {
+    return this.request<import("@/types").Match>("/matches", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateMatch(
+    matchId: string,
+    data: {
+      title?: string;
+      venue_name?: string;
+      venue_address?: string;
+      city?: string;
+      scheduled_start_time?: string;
+      rules_or_notes?: string;
+    }
+  ): Promise<import("@/types").Match> {
+    return this.request<import("@/types").Match>(`/matches/${matchId}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async joinMatch(
+    matchId: string,
+    teamSide: string = "UNASSIGNED"
+  ): Promise<import("@/types").MatchJoinResponse> {
+    return this.request<import("@/types").MatchJoinResponse>(
+      `/matches/${matchId}/join?team_side=${teamSide}`,
+      { method: "POST" }
+    );
+  }
+
+  async withdrawFromMatch(matchId: string): Promise<void> {
+    return this.request<void>(`/matches/${matchId}/withdraw`, {
+      method: "POST",
+    });
+  }
+
+  async removeMatchParticipant(matchId: string, userId: string): Promise<void> {
+    return this.request<void>(`/matches/${matchId}/participants/${userId}`, {
+      method: "DELETE",
+    });
+  }
+
+  async cancelMatch(matchId: string): Promise<import("@/types").Match> {
+    return this.request<import("@/types").Match>(`/matches/${matchId}/cancel`, {
+      method: "POST",
+    });
+  }
+
+  async sendMatchChallenge(
+    matchId: string,
+    data: { challenged_team_id: string; message?: string }
+  ): Promise<import("@/types").MatchChallenge> {
+    return this.request<import("@/types").MatchChallenge>(`/matches/${matchId}/challenges`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async respondToMatchChallenge(
+    challengeId: string,
+    status: "ACCEPTED" | "REJECTED"
+  ): Promise<import("@/types").MatchChallenge> {
+    return this.request<import("@/types").MatchChallenge>(
+      `/challenges/${challengeId}/status?status=${status}`,
+      { method: "PUT" }
+    );
+  }
+
   // --- Health Endpoint ---
   async getHealth(): Promise<{ status: string; database: string }> {
     return this.request<{ status: string; database: string }>("/health");
