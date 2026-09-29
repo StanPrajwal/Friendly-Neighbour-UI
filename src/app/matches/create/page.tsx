@@ -183,19 +183,7 @@ function CreateMatchForm() {
     );
   }
 
-  if (user.role !== "CAPTAIN" && user.role !== "ADMIN" && captainTeams.length === 0) {
-    return (
-      <div className="max-w-md mx-auto py-12">
-        <EmptyState
-          icon={Shield}
-          title="Captain Permissions Required"
-          description="Only designated team captains can organize and publish sports matches. Create a squad first to become Captain."
-          actionText="Found a Team"
-          onAction={() => (window.location.href = "/teams/create")}
-        />
-      </div>
-    );
-  }
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
