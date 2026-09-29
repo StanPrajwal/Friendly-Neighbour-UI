@@ -19,6 +19,9 @@ import {
   XCircle,
   Swords,
   Send,
+  ExternalLink,
+  Navigation,
+  ShieldCheck,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { Match, MatchParticipant, Team } from "@/types";
@@ -29,6 +32,9 @@ import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { EmptyState } from "@/components/ui/EmptyState";
+import InteractiveMap from "@/components/map/InteractiveMap";
+import { MapMarker } from "@/components/map/types";
+
 
 export default function MatchDetailsPage({
   params,
@@ -316,6 +322,82 @@ export default function MatchDetailsPage({
           </p>
         )}
       </div>
+
+      {/* Ground Venue & Map Navigation */}
+      <Card>
+        <CardHeader
+          title="Match Venue & Navigation"
+          description="Ground coordinates, directions, and locality information."
+        />
+
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-zinc-950/60 border border-zinc-800">
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h4 className="font-bold text-sm text-zinc-100 flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-emerald-400" />
+                  {match.venue_name}
+                </h4>
+                {match.venue?.is_verified && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-950 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-800">
+                    <ShieldCheck className="w-3 h-3" /> Verified Pitch
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-zinc-400 mt-1">
+                {match.venue_address || "Ground address not specified"}
+                {match.city ? ` • ${match.city}` : ""}
+              </p>
+              {match.venue?.amenities && match.venue.amenities.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {match.venue.amenities.map((a) => (
+                    <span
+                      key={a}
+                      className="px-2 py-0.5 text-[10px] rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300"
+                    >
+                      ✓ {a}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {match.latitude !== null && match.latitude !== undefined && match.longitude !== null && match.longitude !== undefined && (
+              <a
+                href={`https://www.google.com/maps/dir/?api=1&destination=${match.latitude},${match.longitude}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs shrink-0 transition-colors"
+              >
+                <Navigation className="w-3.5 h-3.5" />
+                Directions in Maps
+                <ExternalLink className="w-3 h-3 ml-0.5" />
+              </a>
+            )}
+          </div>
+
+          {/* Interactive Map preview */}
+          {match.latitude !== null && match.latitude !== undefined && match.longitude !== null && match.longitude !== undefined && (
+            <InteractiveMap
+              center={{ latitude: match.latitude, longitude: match.longitude }}
+              zoom={14}
+              markers={[
+                {
+                  id: "match-venue-pin",
+                  latitude: match.latitude,
+                  longitude: match.longitude,
+                  title: match.venue_name,
+                  subtitle: match.venue_address || match.city || undefined,
+                  category: isCricket ? "cricket" : "football",
+                },
+              ]}
+              className="h-[240px] w-full rounded-2xl"
+              interactive={false}
+            />
+          )}
+        </div>
+      </Card>
+
 
       {/* Status Notifications */}
       {statusMessage && (

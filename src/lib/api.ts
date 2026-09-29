@@ -329,9 +329,12 @@ class ApiClient {
     match_format: string;
     team_size: number;
     total_slots: number;
+    venue_id?: string;
     venue_name: string;
     venue_address?: string;
     city?: string;
+    latitude?: number;
+    longitude?: number;
     scheduled_start_time: string;
     scheduled_end_time?: string;
     skill_level?: string;
@@ -347,9 +350,12 @@ class ApiClient {
     matchId: string,
     data: {
       title?: string;
+      venue_id?: string;
       venue_name?: string;
       venue_address?: string;
       city?: string;
+      latitude?: number;
+      longitude?: number;
       scheduled_start_time?: string;
       rules_or_notes?: string;
     }
@@ -359,6 +365,7 @@ class ApiClient {
       body: JSON.stringify(data),
     });
   }
+
 
   async joinMatch(
     matchId: string,
@@ -408,10 +415,49 @@ class ApiClient {
     );
   }
 
+  // --- Venues Endpoints ---
+  async getVenues(params?: {
+    city?: string;
+    sport?: string;
+    search?: string;
+    latitude?: number;
+    longitude?: number;
+    radius_km?: number;
+  }): Promise<import("@/types").Venue[]> {
+    const searchParams = new URLSearchParams();
+    if (params?.city) searchParams.append("city", params.city);
+    if (params?.sport) searchParams.append("sport", params.sport);
+    if (params?.search) searchParams.append("search", params.search);
+    if (params?.latitude !== undefined && params?.latitude !== null) {
+      searchParams.append("latitude", params.latitude.toString());
+    }
+    if (params?.longitude !== undefined && params?.longitude !== null) {
+      searchParams.append("longitude", params.longitude.toString());
+    }
+    if (params?.radius_km !== undefined && params?.radius_km !== null) {
+      searchParams.append("radius_km", params.radius_km.toString());
+    }
+
+    const query = searchParams.toString();
+    return this.request<import("@/types").Venue[]>(`/venues${query ? `?${query}` : ""}`);
+  }
+
+  async getVenue(venueId: string): Promise<import("@/types").Venue> {
+    return this.request<import("@/types").Venue>(`/venues/${venueId}`);
+  }
+
+  async createVenue(data: Partial<import("@/types").Venue>): Promise<import("@/types").Venue> {
+    return this.request<import("@/types").Venue>("/venues", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
   // --- Health Endpoint ---
   async getHealth(): Promise<{ status: string; database: string }> {
     return this.request<{ status: string; database: string }>("/health");
   }
 }
+
 
 export const api = new ApiClient();

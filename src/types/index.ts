@@ -131,6 +131,23 @@ export interface MatchChallenge {
   challenged_team?: Team | null;
 }
 
+export interface Venue {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  latitude: number;
+  longitude: number;
+  supported_sports: string[];
+  amenities: string[];
+  external_provider_id?: string | null;
+  description?: string | null;
+  is_verified: boolean;
+  distance_km?: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Match {
   id: string;
   title: string;
@@ -144,9 +161,12 @@ export interface Match {
   team_size: number;
   total_slots: number;
   available_slots: number;
+  venue_id?: string | null;
   venue_name: string;
   venue_address?: string | null;
   city?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   scheduled_start_time: string;
   scheduled_end_time?: string | null;
   skill_level: string;
@@ -155,11 +175,13 @@ export interface Match {
   updated_at: string;
   sport?: Sport | null;
   creator?: User | null;
+  venue?: Venue | null;
   host_team?: Team | null;
   opposing_team?: Team | null;
   participants: MatchParticipant[];
   participant_count: number;
 }
+
 
 export interface MatchJoinResponse {
   message: string;
