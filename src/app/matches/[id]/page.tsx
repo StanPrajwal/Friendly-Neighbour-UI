@@ -23,6 +23,7 @@ import {
   Navigation,
   ShieldCheck,
   Play,
+  Sliders,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { Match, MatchParticipant, Team, CricketLiveScore } from "@/types";
@@ -42,6 +43,7 @@ import { ActiveBowlerCard } from "@/components/cricket/ActiveBowlerCard";
 import { ScorekeeperConsole } from "@/components/cricket/ScorekeeperConsole";
 import { DetailedScorecard } from "@/components/cricket/DetailedScorecard";
 import { CricketMatchSetupModal } from "@/components/cricket/CricketMatchSetupModal";
+import { MatchRulesEditModal } from "@/components/matches/MatchRulesEditModal";
 
 
 
@@ -76,6 +78,7 @@ export default function MatchDetailsPage({
     isConnected: isWsConnected,
   } = useCricketLiveScore(matchId);
   const [isSetupModalOpen, setIsSetupModalOpen] = useState(false);
+  const [isRulesEditModalOpen, setIsRulesEditModalOpen] = useState(false);
   const [showScorecardTab, setShowScorecardTab] = useState(false);
 
 
@@ -241,6 +244,9 @@ export default function MatchDetailsPage({
                 <Badge variant={isCricket ? "cricket" : "football"}>
                   {match.match_format}
                 </Badge>
+                <Badge variant={match.rule_mode === "CASUAL" ? "cricket" : "neutral"}>
+                  {match.rule_mode === "CASUAL" ? "⚡ Casual Rules" : "🏆 Standard"}
+                </Badge>
                 <Badge
                   variant={
                     match.status === "OPEN"
@@ -269,12 +275,31 @@ export default function MatchDetailsPage({
                   <Clock className="w-3.5 h-3.5 text-zinc-500" />
                   {new Date(match.scheduled_start_time).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
                 </span>
+                {match.time_limit_minutes && (
+                  <>
+                    <span className="text-zinc-600">•</span>
+                    <span className="flex items-center gap-1 text-emerald-400 font-semibold">
+                      <Clock className="w-3.5 h-3.5 text-emerald-500" />
+                      {match.time_limit_minutes}m Time Limit
+                    </span>
+                  </>
+                )}
               </div>
             </div>
           </div>
 
           {/* Join / Status Action Controls */}
           <div className="flex items-center gap-2">
+            {isCreator && ["OPEN", "FULL", "DRAFT"].includes(match.status) && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsRulesEditModalOpen(true)}
+              >
+                <Sliders className="w-3.5 h-3.5 mr-1 text-emerald-400" /> Edit Rules
+              </Button>
+            )}
+
             {!myParticipant ? (
               match.status === "OPEN" ? (
                 <Button size="md" onClick={handleJoin} isLoading={joining} className="shadow-lg shadow-emerald-950/60">
@@ -334,6 +359,43 @@ export default function MatchDetailsPage({
             />
           </div>
         </div>
+
+        {/* Custom House Rules Badges */}
+        {match.rule_mode === "CASUAL" && match.custom_rules && Object.keys(match.custom_rules).length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-zinc-800/40">
+            <span className="text-[11px] font-semibold text-zinc-400">Casual House Rules:</span>
+            {match.custom_rules.overs && (
+              <span className="px-2 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 text-[11px] text-zinc-300">
+                {match.custom_rules.overs} Overs
+              </span>
+            )}
+            {match.custom_rules.wickets && (
+              <span className="px-2 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 text-[11px] text-zinc-300">
+                {match.custom_rules.wickets} Wickets
+              </span>
+            )}
+            {match.custom_rules.last_man_standing && (
+              <span className="px-2 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 text-[11px] text-zinc-300">
+                Last Man Stands
+              </span>
+            )}
+            {match.custom_rules.rolling_subs && (
+              <span className="px-2 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 text-[11px] text-zinc-300">
+                Rolling Substitutions
+              </span>
+            )}
+            {match.custom_rules.no_offside && (
+              <span className="px-2 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 text-[11px] text-zinc-300">
+                No Offside Rule
+              </span>
+            )}
+            {match.custom_rules.wide_penalty_runs === 2 && (
+              <span className="px-2 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 text-[11px] text-zinc-300">
+                Wide = 2 Runs (Fast Turf)
+              </span>
+            )}
+          </div>
+        )}
 
         {match.rules_or_notes && (
           <p className="text-xs text-zinc-400 italic pt-1">
@@ -667,11 +729,25 @@ export default function MatchDetailsPage({
         <CricketMatchSetupModal
           matchId={matchId}
           participants={match.participants}
+          defaultOvers={match.custom_rules?.overs || 20}
+          defaultWickets={match.custom_rules?.wickets || 10}
+          defaultWidePenalty={match.custom_rules?.wide_penalty_runs || 1}
+          defaultReballOnWide={match.custom_rules?.reball_on_wide ?? true}
           onClose={() => setIsSetupModalOpen(false)}
           onConfigured={(sc: CricketLiveScore) => {
             setLiveScore(sc);
             setIsSetupModalOpen(false);
           }}
+        />
+      )}
+
+      {/* Match Rules Edit Modal */}
+      {isRulesEditModalOpen && (
+        <MatchRulesEditModal
+          match={match}
+          isOpen={isRulesEditModalOpen}
+          onClose={() => setIsRulesEditModalOpen(false)}
+          onUpdated={(updated) => setMatch(updated)}
         />
       )}
     </div>

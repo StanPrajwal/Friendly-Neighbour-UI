@@ -298,6 +298,7 @@ class ApiClient {
     available_slots_only?: boolean;
     match_type?: string;
     skill_level?: string;
+    rule_mode?: string;
     search?: string;
     skip?: number;
     limit?: number;
@@ -309,6 +310,7 @@ class ApiClient {
     if (params.available_slots_only) query.append("available_slots_only", "true");
     if (params.match_type) query.append("match_type", params.match_type);
     if (params.skill_level) query.append("skill_level", params.skill_level);
+    if (params.rule_mode) query.append("rule_mode", params.rule_mode);
     if (params.search) query.append("search", params.search);
     if (params.skip) query.append("skip", String(params.skip));
     if (params.limit) query.append("limit", String(params.limit));
@@ -338,6 +340,9 @@ class ApiClient {
     scheduled_start_time: string;
     scheduled_end_time?: string;
     skill_level?: string;
+    rule_mode?: string;
+    time_limit_minutes?: number | null;
+    custom_rules?: Record<string, any> | null;
     rules_or_notes?: string;
   }): Promise<import("@/types").Match> {
     return this.request<import("@/types").Match>("/matches", {
@@ -362,6 +367,16 @@ class ApiClient {
   ): Promise<import("@/types").Match> {
     return this.request<import("@/types").Match>(`/matches/${matchId}`, {
       method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateMatchRules(
+    matchId: string,
+    data: import("@/types").MatchRulesUpdate
+  ): Promise<import("@/types").Match> {
+    return this.request<import("@/types").Match>(`/matches/${matchId}/rules`, {
+      method: "PATCH",
       body: JSON.stringify(data),
     });
   }

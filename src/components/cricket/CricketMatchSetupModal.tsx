@@ -8,6 +8,10 @@ import { X, Play, Loader2, Trophy } from "lucide-react";
 interface CricketMatchSetupModalProps {
   matchId: string;
   participants: { user?: User | null }[];
+  defaultOvers?: number;
+  defaultWickets?: number;
+  defaultWidePenalty?: number;
+  defaultReballOnWide?: boolean;
   onConfigured: (liveScore: CricketLiveScore) => void;
   onClose: () => void;
 }
@@ -15,11 +19,17 @@ interface CricketMatchSetupModalProps {
 export function CricketMatchSetupModal({
   matchId,
   participants,
+  defaultOvers = 20,
+  defaultWickets = 10,
+  defaultWidePenalty = 1,
+  defaultReballOnWide = true,
   onConfigured,
   onClose,
 }: CricketMatchSetupModalProps) {
-  const [overs, setOvers] = useState(20);
-  const [wickets, setWickets] = useState(10);
+  const [overs, setOvers] = useState(defaultOvers);
+  const [wickets, setWickets] = useState(defaultWickets);
+  const [widePenalty, setWidePenalty] = useState(defaultWidePenalty);
+  const [reballOnWide, setReballOnWide] = useState(defaultReballOnWide);
   const [tossDecision, setTossDecision] = useState<TossDecision>("BAT");
   const [strikerId, setStrikerId] = useState("");
   const [nonStrikerId, setNonStrikerId] = useState("");
@@ -55,6 +65,8 @@ export function CricketMatchSetupModal({
         opening_striker_id: strikerId,
         opening_non_striker_id: nonStrikerId,
         opening_bowler_id: bowlerId,
+        wide_penalty_runs: Number(widePenalty),
+        reball_on_wide: Boolean(reballOnWide),
       };
 
       const liveScore = await api.configureCricketMatch(matchId, payload);
@@ -99,7 +111,7 @@ export function CricketMatchSetupModal({
                 onChange={(e) => setOvers(Number(e.target.value))}
                 className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 text-xs focus:outline-hidden"
               >
-                {[5, 8, 10, 12, 15, 20].map((o) => (
+                {[3, 4, 5, 6, 8, 10, 12, 15, 20].map((o) => (
                   <option key={o} value={o}>
                     {o} Overs
                   </option>
@@ -116,12 +128,49 @@ export function CricketMatchSetupModal({
                 onChange={(e) => setWickets(Number(e.target.value))}
                 className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 text-xs focus:outline-hidden"
               >
-                {[3, 5, 8, 10].map((w) => (
+                {[2, 3, 4, 5, 8, 10].map((w) => (
                   <option key={w} value={w}>
                     {w} Wickets (All Out)
                   </option>
                 ))}
               </select>
+            </div>
+          </div>
+
+          {/* Casual Extras Rule */}
+          <div className="space-y-1.5 p-3 rounded-xl bg-zinc-900/60 border border-zinc-800">
+            <label className="block text-xs font-semibold text-zinc-300">
+              Extras & Wide Rule
+            </label>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setWidePenalty(1);
+                  setReballOnWide(true);
+                }}
+                className={`p-2 rounded-lg border text-left transition-colors ${
+                  widePenalty === 1 && reballOnWide
+                    ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold"
+                    : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                Standard (1 Run + Re-ball)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setWidePenalty(2);
+                  setReballOnWide(false);
+                }}
+                className={`p-2 rounded-lg border text-left transition-colors ${
+                  widePenalty === 2 && !reballOnWide
+                    ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold"
+                    : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                Turf Fast (2 Runs, No Re-ball)
+              </button>
             </div>
           </div>
 

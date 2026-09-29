@@ -13,9 +13,11 @@ import {
   CheckCircle2,
   X,
   Loader2,
+  Clock,
+  Zap,
 } from "lucide-react";
 import { api } from "@/lib/api";
-import { Sport, Team, MatchType, Venue } from "@/types";
+import { Sport, Team, MatchType, Venue, RuleMode } from "@/types";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -45,6 +47,25 @@ function CreateMatchForm() {
   const [matchFormat, setMatchFormat] = useState("T20");
   const [teamSize, setTeamSize] = useState(11);
   const [totalSlots, setTotalSlots] = useState(22);
+
+  // Casual / Standard Rule Mode State
+  const [ruleMode, setRuleMode] = useState<RuleMode>("STANDARD");
+  const [timeLimitMinutes, setTimeLimitMinutes] = useState<number | "">(60);
+  const [customRules, setCustomRules] = useState<{
+    preset?: string;
+    overs?: number;
+    wickets?: number;
+    rolling_subs?: boolean;
+    no_offside?: boolean;
+    last_man_standing?: boolean;
+    wide_penalty_runs?: number;
+    reball_on_wide?: boolean;
+    house_rules?: string[];
+  }>({
+    rolling_subs: true,
+    wide_penalty_runs: 1,
+    reball_on_wide: true,
+  });
 
   // Venue & Coordinates
   const [venueId, setVenueId] = useState<string | null>(initialVenueId || null);
@@ -212,6 +233,9 @@ function CreateMatchForm() {
         longitude: longitude !== null ? longitude : undefined,
         scheduled_start_time: new Date(scheduledStartTime).toISOString(),
         skill_level: skillLevel,
+        rule_mode: ruleMode,
+        time_limit_minutes: timeLimitMinutes ? Number(timeLimitMinutes) : null,
+        custom_rules: ruleMode === "CASUAL" ? customRules : null,
         rules_or_notes: rulesOrNotes.trim() || undefined,
       });
 
@@ -339,6 +363,357 @@ function CreateMatchForm() {
               </select>
             </div>
           )}
+
+          {/* Rule Profile: Standard vs. Casual / Gully / Turf */}
+          <div className="space-y-3 p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800">
+            <div>
+              <label className="text-xs font-bold text-zinc-200">Rule Profile</label>
+              <p className="text-[11px] text-zinc-400">
+                Choose official regulation standards or flexible local neighborhood rules.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setRuleMode("STANDARD");
+                  const isCricket = sports.find((s) => s.id === sportId)?.slug === "cricket";
+                  if (isCricket) {
+                    setMatchFormat("T20");
+                    setTeamSize(11);
+                    setTotalSlots(22);
+                  } else {
+                    setMatchFormat("7-a-side");
+                    setTeamSize(7);
+                    setTotalSlots(14);
+                  }
+                  setTimeLimitMinutes(90);
+                }}
+                className={`p-3 rounded-xl border text-left flex flex-col gap-1 transition-all ${
+                  ruleMode === "STANDARD"
+                    ? "bg-emerald-500/10 border-emerald-500 text-emerald-300 ring-1 ring-emerald-500/50"
+                    : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
+                }`}
+              >
+                <span className="text-xs font-bold text-zinc-100 flex items-center gap-1.5">
+                  🏆 Standard Regulation
+                </span>
+                <span className="text-[11px] text-zinc-400 leading-tight">
+                  Traditional format, official squad sizes & durations.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setRuleMode("CASUAL");
+                  const isCricket = sports.find((s) => s.id === sportId)?.slug === "cricket";
+                  if (isCricket) {
+                    setMatchFormat("Box Cricket");
+                    setTeamSize(5);
+                    setTotalSlots(10);
+                    setTimeLimitMinutes(45);
+                    setCustomRules({
+                      preset: "BOX_CRICKET",
+                      overs: 6,
+                      wickets: 4,
+                      wide_penalty_runs: 2,
+                      reball_on_wide: false,
+                    });
+                  } else {
+                    setMatchFormat("5-a-side Turf");
+                    setTeamSize(5);
+                    setTotalSlots(10);
+                    setTimeLimitMinutes(30);
+                    setCustomRules({
+                      preset: "TURF_5V5",
+                      rolling_subs: true,
+                      no_offside: true,
+                    });
+                  }
+                }}
+                className={`p-3 rounded-xl border text-left flex flex-col gap-1 transition-all ${
+                  ruleMode === "CASUAL"
+                    ? "bg-emerald-500/10 border-emerald-500 text-emerald-300 ring-1 ring-emerald-500/50"
+                    : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
+                }`}
+              >
+                <span className="text-xs font-bold text-zinc-100 flex items-center gap-1.5">
+                  ⚡ Casual / Turf / Gully
+                </span>
+                <span className="text-[11px] text-zinc-400 leading-tight">
+                  Shorter games, flexible players, time limits & house rules.
+                </span>
+              </button>
+            </div>
+
+            {/* Casual Configuration Sub-panel */}
+            {ruleMode === "CASUAL" && (
+              <div className="pt-2 border-t border-zinc-800/80 space-y-3">
+                {/* Presets */}
+                <div>
+                  <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block mb-1.5">
+                    Quick Preset Formats
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {sports.find((s) => s.id === sportId)?.slug === "cricket" ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMatchFormat("Box Cricket");
+                            setTeamSize(5);
+                            setTotalSlots(10);
+                            setTimeLimitMinutes(45);
+                            setCustomRules((prev) => ({
+                              ...prev,
+                              preset: "BOX_CRICKET",
+                              overs: 6,
+                              wickets: 4,
+                              wide_penalty_runs: 2,
+                              reball_on_wide: false,
+                            }));
+                          }}
+                          className={`p-2 rounded-lg border text-center text-xs transition-colors ${
+                            customRules.preset === "BOX_CRICKET"
+                              ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold"
+                              : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+                          }`}
+                        >
+                          📦 Box 5v5 (6 Ov)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMatchFormat("Gully Cricket");
+                            setTeamSize(4);
+                            setTotalSlots(8);
+                            setTimeLimitMinutes(30);
+                            setCustomRules((prev) => ({
+                              ...prev,
+                              preset: "GULLY_CRICKET",
+                              overs: 4,
+                              wickets: 3,
+                              last_man_standing: true,
+                              wide_penalty_runs: 1,
+                              reball_on_wide: true,
+                            }));
+                          }}
+                          className={`p-2 rounded-lg border text-center text-xs transition-colors ${
+                            customRules.preset === "GULLY_CRICKET"
+                              ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold"
+                              : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+                          }`}
+                        >
+                          🏏 Gully 4v4 (4 Ov)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMatchFormat("Turf 8-Overs");
+                            setTeamSize(6);
+                            setTotalSlots(12);
+                            setTimeLimitMinutes(60);
+                            setCustomRules((prev) => ({
+                              ...prev,
+                              preset: "TURF_8OV",
+                              overs: 8,
+                              wickets: 5,
+                              wide_penalty_runs: 1,
+                              reball_on_wide: true,
+                            }));
+                          }}
+                          className={`p-2 rounded-lg border text-center text-xs transition-colors ${
+                            customRules.preset === "TURF_8OV"
+                              ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold"
+                              : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+                          }`}
+                        >
+                          ⚡ Turf 6v6 (8 Ov)
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMatchFormat("5-a-side Turf");
+                            setTeamSize(5);
+                            setTotalSlots(10);
+                            setTimeLimitMinutes(30);
+                            setCustomRules((prev) => ({
+                              ...prev,
+                              preset: "TURF_5V5",
+                              rolling_subs: true,
+                              no_offside: true,
+                            }));
+                          }}
+                          className={`p-2 rounded-lg border text-center text-xs transition-colors ${
+                            customRules.preset === "TURF_5V5"
+                              ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold"
+                              : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+                          }`}
+                        >
+                          ⚽ 5v5 Turf (30m)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMatchFormat("3v3 Cage");
+                            setTeamSize(3);
+                            setTotalSlots(6);
+                            setTimeLimitMinutes(20);
+                            setCustomRules((prev) => ({
+                              ...prev,
+                              preset: "CAGE_3V3",
+                              rolling_subs: true,
+                            }));
+                          }}
+                          className={`p-2 rounded-lg border text-center text-xs transition-colors ${
+                            customRules.preset === "CAGE_3V3"
+                              ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold"
+                              : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+                          }`}
+                        >
+                          ⚡ 3v3 Sprint (20m)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMatchFormat("7-a-side");
+                            setTeamSize(7);
+                            setTotalSlots(14);
+                            setTimeLimitMinutes(45);
+                            setCustomRules((prev) => ({
+                              ...prev,
+                              preset: "NEIGHBORHOOD_7S",
+                              rolling_subs: true,
+                              no_offside: true,
+                            }));
+                          }}
+                          className={`p-2 rounded-lg border text-center text-xs transition-colors ${
+                            customRules.preset === "NEIGHBORHOOD_7S"
+                              ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold"
+                              : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+                          }`}
+                        >
+                          🏃 7v7 Game (45m)
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {/* Time Limit / Duration */}
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-emerald-400" /> Match Time Limit / Running Clock
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[20, 30, 45, 60, 90].map((mins) => (
+                      <button
+                        key={mins}
+                        type="button"
+                        onClick={() => setTimeLimitMinutes(mins)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                          timeLimitMinutes === mins
+                            ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold"
+                            : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
+                        }`}
+                      >
+                        {mins} mins
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setTimeLimitMinutes("")}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                        timeLimitMinutes === ""
+                          ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold"
+                          : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
+                      }`}
+                    >
+                      No Limit
+                    </button>
+                  </div>
+                </div>
+
+                {/* House Rules Checkboxes */}
+                <div className="pt-2 border-t border-zinc-800 space-y-2">
+                  <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block">
+                    House Rules & Extras
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-zinc-300">
+                    {sports.find((s) => s.id === sportId)?.slug === "cricket" ? (
+                      <>
+                        <label className="flex items-center gap-2 p-2 rounded-lg bg-zinc-900 border border-zinc-800 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(customRules.last_man_standing)}
+                            onChange={(e) =>
+                              setCustomRules((prev) => ({
+                                ...prev,
+                                last_man_standing: e.target.checked,
+                              }))
+                            }
+                            className="rounded border-zinc-700 text-emerald-500 focus:ring-emerald-500"
+                          />
+                          <span>Last Man Stands</span>
+                        </label>
+                        <label className="flex items-center gap-2 p-2 rounded-lg bg-zinc-900 border border-zinc-800 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={customRules.wide_penalty_runs === 2 && !customRules.reball_on_wide}
+                            onChange={(e) =>
+                              setCustomRules((prev) => ({
+                                ...prev,
+                                wide_penalty_runs: e.target.checked ? 2 : 1,
+                                reball_on_wide: !e.target.checked,
+                              }))
+                            }
+                            className="rounded border-zinc-700 text-emerald-500 focus:ring-emerald-500"
+                          />
+                          <span>Wide = 2 runs (No Re-ball)</span>
+                        </label>
+                      </>
+                    ) : (
+                      <>
+                        <label className="flex items-center gap-2 p-2 rounded-lg bg-zinc-900 border border-zinc-800 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(customRules.rolling_subs)}
+                            onChange={(e) =>
+                              setCustomRules((prev) => ({
+                                ...prev,
+                                rolling_subs: e.target.checked,
+                              }))
+                            }
+                            className="rounded border-zinc-700 text-emerald-500 focus:ring-emerald-500"
+                          />
+                          <span>Rolling Substitutions</span>
+                        </label>
+                        <label className="flex items-center gap-2 p-2 rounded-lg bg-zinc-900 border border-zinc-800 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(customRules.no_offside)}
+                            onChange={(e) =>
+                              setCustomRules((prev) => ({
+                                ...prev,
+                                no_offside: e.target.checked,
+                              }))
+                            }
+                            className="rounded border-zinc-700 text-emerald-500 focus:ring-emerald-500"
+                          />
+                          <span>No Offside Rule</span>
+                        </label>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Format and Sizes */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

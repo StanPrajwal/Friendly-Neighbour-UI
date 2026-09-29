@@ -10,6 +10,8 @@ export type MatchType = "LOOKING_FOR_PLAYERS" | "LOOKING_FOR_OPPONENT" | "OPEN_C
 
 export type MatchStatus = "DRAFT" | "OPEN" | "FULL" | "LIVE" | "COMPLETED" | "CANCELLED";
 
+export type RuleMode = "STANDARD" | "CASUAL";
+
 export type ParticipantStatus = "CONFIRMED" | "WAITLIST" | "WITHDRAWN";
 
 export type ChallengeStatus = "SENT" | "ACCEPTED" | "REJECTED" | "WITHDRAWN" | "EXPIRED";
@@ -170,6 +172,9 @@ export interface Match {
   scheduled_start_time: string;
   scheduled_end_time?: string | null;
   skill_level: string;
+  rule_mode: RuleMode;
+  time_limit_minutes?: number | null;
+  custom_rules?: Record<string, any> | null;
   rules_or_notes?: string | null;
   created_at: string;
   updated_at: string;
@@ -180,6 +185,40 @@ export interface Match {
   opposing_team?: Team | null;
   participants: MatchParticipant[];
   participant_count: number;
+}
+
+export interface MatchCreate {
+  title: string;
+  sport_id: string;
+  match_type: MatchType;
+  match_format: string;
+  team_size: number;
+  total_slots: number;
+  venue_id?: string | null;
+  venue_name: string;
+  venue_address?: string | null;
+  city?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  scheduled_start_time: string;
+  scheduled_end_time?: string | null;
+  skill_level: string;
+  rule_mode?: RuleMode;
+  time_limit_minutes?: number | null;
+  custom_rules?: Record<string, any> | null;
+  rules_or_notes?: string | null;
+  host_team_id?: string | null;
+  opposing_team_id?: string | null;
+}
+
+export interface MatchRulesUpdate {
+  rule_mode: RuleMode;
+  match_format?: string;
+  team_size?: number;
+  total_slots?: number;
+  time_limit_minutes?: number | null;
+  custom_rules?: Record<string, any> | null;
+  rules_or_notes?: string | null;
 }
 
 
@@ -228,6 +267,10 @@ export interface CricketMatchConfigCreate {
   opening_non_striker_id: string;
   opening_bowler_id: string;
   allowed_scorekeeper_ids?: string[];
+  wide_penalty_runs?: number;
+  no_ball_penalty_runs?: number;
+  reball_on_wide?: boolean;
+  reball_on_no_ball?: boolean;
 }
 
 export interface CricketBallEventCreate {

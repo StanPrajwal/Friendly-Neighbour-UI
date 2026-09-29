@@ -32,6 +32,7 @@ export default function MatchesPage() {
   // Filters
   const [selectedSportId, setSelectedSportId] = useState("");
   const [selectedType, setSelectedType] = useState("");
+  const [selectedRuleMode, setSelectedRuleMode] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [cityFilter, setCityFilter] = useState("");
   const [availableSlotsOnly, setAvailableSlotsOnly] = useState(false);
@@ -61,6 +62,7 @@ export default function MatchesPage() {
       const filtered = await api.getMatches({
         sport_id: selectedSportId || undefined,
         match_type: selectedType || undefined,
+        rule_mode: selectedRuleMode || undefined,
         city: cityFilter || undefined,
         search: searchTerm || undefined,
         available_slots_only: availableSlotsOnly || undefined,
@@ -75,7 +77,7 @@ export default function MatchesPage() {
 
   useEffect(() => {
     handleSearch();
-  }, [selectedSportId, selectedType, availableSlotsOnly]);
+  }, [selectedSportId, selectedType, selectedRuleMode, availableSlotsOnly]);
 
   return (
     <div className="space-y-8">
@@ -178,6 +180,43 @@ export default function MatchesPage() {
             >
               Need Opponent
             </button>
+
+            <span className="text-zinc-700 mx-1">|</span>
+
+            {/* Rule Mode Pills */}
+            <button
+              type="button"
+              onClick={() => setSelectedRuleMode("")}
+              className={`px-3 py-1 rounded-xl text-xs font-medium border transition-all ${
+                selectedRuleMode === ""
+                  ? "bg-zinc-800 border-zinc-700 text-zinc-100"
+                  : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              All Rules
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedRuleMode("CASUAL")}
+              className={`px-3 py-1 rounded-xl text-xs font-medium border transition-all ${
+                selectedRuleMode === "CASUAL"
+                  ? "bg-purple-950/60 border-purple-500 text-purple-300"
+                  : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              ⚡ Casual / Turf
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedRuleMode("STANDARD")}
+              className={`px-3 py-1 rounded-xl text-xs font-medium border transition-all ${
+                selectedRuleMode === "STANDARD"
+                  ? "bg-zinc-800 border-zinc-600 text-zinc-200"
+                  : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              🏆 Standard
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
@@ -250,9 +289,12 @@ export default function MatchesPage() {
                         <h3 className="font-bold text-zinc-100 text-base leading-tight group-hover:text-emerald-400 transition-colors line-clamp-1">
                           {m.title}
                         </h3>
-                        <div className="flex items-center gap-2 mt-1">
+                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                           <Badge variant={isCricket ? "cricket" : "football"}>
                             {m.match_format}
+                          </Badge>
+                          <Badge variant={m.rule_mode === "CASUAL" ? "cricket" : "neutral"}>
+                            {m.rule_mode === "CASUAL" ? "⚡ Casual" : "Standard"}
                           </Badge>
                           <Badge
                             variant={
@@ -282,6 +324,12 @@ export default function MatchesPage() {
                       <span className="text-zinc-600">•</span>
                       <Clock className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                       <span>{new Date(m.scheduled_start_time).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>
+                      {m.time_limit_minutes && (
+                        <>
+                          <span className="text-zinc-600">•</span>
+                          <span className="text-emerald-400 font-semibold">{m.time_limit_minutes}m</span>
+                        </>
+                      )}
                     </div>
                   </div>
 
