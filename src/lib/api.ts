@@ -453,11 +453,47 @@ class ApiClient {
     });
   }
 
+  // --- Cricket Scoring Engine Endpoints ---
+  async getCricketLiveScore(matchId: string): Promise<import("@/types").CricketLiveScore> {
+    return this.request<import("@/types").CricketLiveScore>(`/matches/${matchId}/cricket/live`);
+  }
+
+  async configureCricketMatch(
+    matchId: string,
+    data: import("@/types").CricketMatchConfigCreate
+  ): Promise<import("@/types").CricketLiveScore> {
+    return this.request<import("@/types").CricketLiveScore>(`/matches/${matchId}/cricket/config`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async recordCricketBall(
+    matchId: string,
+    data: import("@/types").CricketBallEventCreate
+  ): Promise<import("@/types").CricketLiveScore> {
+    return this.request<import("@/types").CricketLiveScore>(`/matches/${matchId}/cricket/ball`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async undoCricketBall(matchId: string): Promise<import("@/types").CricketLiveScore> {
+    return this.request<import("@/types").CricketLiveScore>(`/matches/${matchId}/cricket/undo`, {
+      method: "POST",
+    });
+  }
+
+  async getCricketScorecard(matchId: string): Promise<import("@/types").CricketFullScorecard> {
+    return this.request<import("@/types").CricketFullScorecard>(`/matches/${matchId}/cricket/scorecard`);
+  }
+
   // --- Health Endpoint ---
   async getHealth(): Promise<{ status: string; database: string }> {
     return this.request<{ status: string; database: string }>("/health");
   }
 }
+
 
 
 export const api = new ApiClient();

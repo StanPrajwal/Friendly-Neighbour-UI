@@ -22,9 +22,10 @@ import {
   ExternalLink,
   Navigation,
   ShieldCheck,
+  Play,
 } from "lucide-react";
 import { api } from "@/lib/api";
-import { Match, MatchParticipant, Team } from "@/types";
+import { Match, MatchParticipant, Team, CricketLiveScore } from "@/types";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -34,6 +35,14 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { EmptyState } from "@/components/ui/EmptyState";
 import InteractiveMap from "@/components/map/InteractiveMap";
 import { MapMarker } from "@/components/map/types";
+import { useCricketLiveScore } from "@/hooks/useCricketLiveScore";
+import { LiveScoreHeader } from "@/components/cricket/LiveScoreHeader";
+import { ActiveBatsmenCard } from "@/components/cricket/ActiveBatsmenCard";
+import { ActiveBowlerCard } from "@/components/cricket/ActiveBowlerCard";
+import { ScorekeeperConsole } from "@/components/cricket/ScorekeeperConsole";
+import { DetailedScorecard } from "@/components/cricket/DetailedScorecard";
+import { CricketMatchSetupModal } from "@/components/cricket/CricketMatchSetupModal";
+
 
 
 export default function MatchDetailsPage({
@@ -59,6 +68,16 @@ export default function MatchDetailsPage({
 
   // Status message
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Cricket scoring state
+  const {
+    liveScore,
+    setLiveScore,
+    isConnected: isWsConnected,
+  } = useCricketLiveScore(matchId);
+  const [isSetupModalOpen, setIsSetupModalOpen] = useState(false);
+  const [showScorecardTab, setShowScorecardTab] = useState(false);
+
 
   const loadMatch = async () => {
     try {
@@ -323,6 +342,94 @@ export default function MatchDetailsPage({
         )}
       </div>
 
+      {/* Cricket Live Scoring Section */}
+      {isCricket && (
+        <div className="space-y-4">
+          {liveScore ? (
+            <>
+              <LiveScoreHeader
+                score={liveScore}
+                isConnected={isWsConnected}
+              />
+
+              {/* View Toggle Tabs */}
+              <div className="flex items-center gap-2 border-b border-zinc-800 pb-2">
+                <button
+                  type="button"
+                  onClick={() => setShowScorecardTab(false)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                    !showScorecardTab
+                      ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                      : "text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  Live Action
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowScorecardTab(true)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                    showScorecardTab
+                      ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                      : "text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  Full Scorecard
+                </button>
+              </div>
+
+              {!showScorecardTab ? (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <ActiveBatsmenCard
+                      striker={liveScore.striker ?? null}
+                      nonStriker={liveScore.non_striker ?? null}
+                    />
+                    <ActiveBowlerCard bowler={liveScore.current_bowler ?? null} />
+                  </div>
+
+                  {(isCreator || isConfirmed) &&
+                    !liveScore.is_match_completed &&
+                    !liveScore.is_innings_completed && (
+                      <ScorekeeperConsole
+                        matchId={matchId}
+                        liveScore={liveScore}
+                        participants={match.participants}
+                        onScoreUpdated={(updated: CricketLiveScore) => setLiveScore(updated)}
+                      />
+                    )}
+                </div>
+              ) : (
+                <DetailedScorecard matchId={matchId} />
+              )}
+            </>
+          ) : (
+            <Card className="p-6 text-center space-y-3 bg-zinc-900/60 border border-zinc-800">
+              <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto text-xl">
+                🏏
+              </div>
+              <h3 className="text-base font-bold text-zinc-100">Live Cricket Scoring</h3>
+              <p className="text-xs text-zinc-400 max-w-md mx-auto">
+                {isCreator
+                  ? "Initialize the match configuration (overs, wickets, toss, opening players) to start ball-by-ball scoring."
+                  : "Match scoring has not started yet. Waiting for the match organizer to configure the toss and start innings."}
+              </p>
+              {isCreator && (
+                <div className="pt-2">
+                  <Button
+                    size="sm"
+                    onClick={() => setIsSetupModalOpen(true)}
+                    className="shadow-lg shadow-emerald-950/60"
+                  >
+                    <Play className="w-3.5 h-3.5 mr-1.5" /> Start Match / Toss
+                  </Button>
+                </div>
+              )}
+            </Card>
+          )}
+        </div>
+      )}
+
       {/* Ground Venue & Map Navigation */}
       <Card>
         <CardHeader
@@ -554,6 +661,19 @@ export default function MatchDetailsPage({
           ))}
         </div>
       </Card>
+
+      {/* Cricket Match Setup Modal */}
+      {isCricket && isSetupModalOpen && (
+        <CricketMatchSetupModal
+          matchId={matchId}
+          participants={match.participants}
+          onClose={() => setIsSetupModalOpen(false)}
+          onConfigured={(sc: CricketLiveScore) => {
+            setLiveScore(sc);
+            setIsSetupModalOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }

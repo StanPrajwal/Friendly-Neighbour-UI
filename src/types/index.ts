@@ -203,3 +203,145 @@ export interface ApiError {
   message: string;
   details?: Record<string, unknown> | null;
 }
+
+// --- Cricket Scoring Engine Types ---
+export type TossDecision = "BAT" | "BOWL";
+export type ExtrasType = "NONE" | "WIDE" | "NO_BALL" | "BYE" | "LEG_BYE" | "PENALTY";
+export type DismissalType =
+  | "BOWLED"
+  | "CAUGHT"
+  | "LBW"
+  | "RUN_OUT"
+  | "STUMPED"
+  | "HIT_WICKET"
+  | "RETIRED_HURT";
+
+export interface CricketMatchConfigCreate {
+  overs_per_innings: number;
+  wickets_per_innings: number;
+  total_innings: number;
+  toss_winner_team_id?: string | null;
+  toss_decision?: TossDecision | null;
+  batting_team_id?: string | null;
+  bowling_team_id?: string | null;
+  opening_striker_id: string;
+  opening_non_striker_id: string;
+  opening_bowler_id: string;
+  allowed_scorekeeper_ids?: string[];
+}
+
+export interface CricketBallEventCreate {
+  runs_off_bat: number;
+  extras_type?: ExtrasType;
+  extras_runs?: number;
+  is_wicket?: boolean;
+  dismissal_type?: DismissalType | null;
+  dismissed_player_id?: string | null;
+  fielder_id?: string | null;
+  incoming_batsman_id?: string | null;
+  next_bowler_id?: string | null;
+}
+
+export interface CricketLiveBatsman {
+  user_id: string;
+  name: string;
+  runs: number;
+  balls: number;
+  fours: number;
+  sixes: number;
+  strike_rate: number;
+  is_striker: boolean;
+}
+
+export interface CricketLiveBowler {
+  user_id: string;
+  name: string;
+  overs: string;
+  maidens: number;
+  runs_conceded: number;
+  wickets: number;
+  economy: number;
+}
+
+export interface CricketDeliveryBadge {
+  sequence: number;
+  over: number;
+  ball: number;
+  label: string;
+  runs: number;
+  is_wicket: boolean;
+  is_extra: boolean;
+}
+
+export interface CricketLiveScore {
+  match_id: string;
+  innings_number: number;
+  batting_team_name?: string | null;
+  bowling_team_name?: string | null;
+  total_runs: number;
+  total_wickets: number;
+  overs_completed: string;
+  legal_balls_bowled: number;
+  max_overs: number;
+  max_wickets: number;
+  current_run_rate: number;
+  target_runs?: number | null;
+  required_run_rate?: number | null;
+  striker?: CricketLiveBatsman | null;
+  non_striker?: CricketLiveBatsman | null;
+  current_bowler?: CricketLiveBowler | null;
+  recent_deliveries: CricketDeliveryBadge[];
+  is_innings_completed: boolean;
+  is_match_completed: boolean;
+  match_result?: string | null;
+}
+
+export interface CricketBattingScorecardEntry {
+  user_id: string;
+  name: string;
+  runs: number;
+  balls: number;
+  fours: number;
+  sixes: number;
+  strike_rate: number;
+  dismissal: string;
+}
+
+export interface CricketBowlingScorecardEntry {
+  user_id: string;
+  name: string;
+  overs: string;
+  maidens: number;
+  runs: number;
+  wickets: number;
+  wides: number;
+  no_balls: number;
+  economy: number;
+}
+
+export interface CricketInningsScorecard {
+  innings_number: number;
+  batting_team_name?: string | null;
+  bowling_team_name?: string | null;
+  total_runs: number;
+  total_wickets: number;
+  overs: string;
+  extras: {
+    total: number;
+    wides: number;
+    no_balls: number;
+    byes: number;
+    leg_byes: number;
+    penalty: number;
+  };
+  batting: CricketBattingScorecardEntry[];
+  bowling: CricketBowlingScorecardEntry[];
+}
+
+export interface CricketFullScorecard {
+  match_id: string;
+  match_title: string;
+  match_result?: string | null;
+  innings: CricketInningsScorecard[];
+}
+
