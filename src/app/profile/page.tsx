@@ -14,10 +14,22 @@ import {
   Mail,
   Users,
   XCircle,
+  Calendar,
+  History,
+  TrendingUp,
+  ArrowRight,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/api";
-import { Sport, SkillLevel, PlayerSportPreference, TeamInvitation, TeamMembershipRequest } from "@/types";
+import {
+  Sport,
+  SkillLevel,
+  PlayerSportPreference,
+  TeamInvitation,
+  TeamMembershipRequest,
+  PlayerCareerStats,
+  PlayerMatchHistoryItem,
+} from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card, CardHeader } from "@/components/ui/Card";
@@ -30,6 +42,8 @@ const FOOTBALL_POSITIONS = ["Striker", "Winger", "Attacking Midfielder", "Centra
 
 export default function ProfilePage() {
   const { user, profile, isLoading: authLoading, refreshProfile } = useAuth();
+
+  const [activeTab, setActiveTab] = useState<"profile" | "stats" | "history">("profile");
 
   const [sports, setSports] = useState<Sport[]>([]);
   const [loadingSports, setLoadingSports] = useState(true);
@@ -47,6 +61,12 @@ export default function ProfilePage() {
   // Team Invitations & Requests
   const [myInvitations, setMyInvitations] = useState<TeamInvitation[]>([]);
   const [myRequests, setMyRequests] = useState<TeamMembershipRequest[]>([]);
+
+  // Career Statistics & Match History
+  const [careerStats, setCareerStats] = useState<PlayerCareerStats | null>(null);
+  const [matchHistory, setMatchHistory] = useState<PlayerMatchHistoryItem[]>([]);
+  const [loadingStats, setLoadingStats] = useState(false);
+  const [loadingHistory, setLoadingHistory] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -66,6 +86,25 @@ export default function ProfilePage() {
     }
   };
 
+  const loadStatsAndHistory = async () => {
+    if (!user) return;
+    setLoadingStats(true);
+    setLoadingHistory(true);
+    try {
+      const [stats, history] = await Promise.all([
+        api.getUserCareerStats(user.id),
+        api.getUserMatchHistory(user.id),
+      ]);
+      setCareerStats(stats);
+      setMatchHistory(history);
+    } catch (e) {
+      console.error("Failed to load user stats and history", e);
+    } finally {
+      setLoadingStats(false);
+      setLoadingHistory(false);
+    }
+  };
+
   useEffect(() => {
     async function loadSports() {
       try {
@@ -79,6 +118,7 @@ export default function ProfilePage() {
     }
     loadSports();
     loadUserTeamsData();
+    loadStatsAndHistory();
   }, [user?.id]);
 
   useEffect(() => {
@@ -293,146 +333,385 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {/* Edit Form */}
-      <form onSubmit={handleSaveProfile} className="space-y-6">
-        {/* Basic Details Card */}
-        <Card>
-          <CardHeader
-            title="General Information"
-            description="Manage your bio, location, and dominant playing side."
-          />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="City / Neighborhood"
-              placeholder="e.g. Indiranagar, Bengaluru"
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
+      {/* Navigation Tabs */}
+      <div className="flex border-b border-zinc-800 space-x-2">
+        <button
+          type="button"
+          onClick={() => setActiveTab("profile")}
+          className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 ${
+            activeTab === "profile"
+              ? "border-emerald-500 text-emerald-400"
+              : "border-transparent text-zinc-400 hover:text-zinc-200"
+          }`}
+        >
+          <UserIcon className="w-4 h-4" /> Profile & Preferences
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("stats")}
+          className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 ${
+            activeTab === "stats"
+              ? "border-emerald-500 text-emerald-400"
+              : "border-transparent text-zinc-400 hover:text-zinc-200"
+          }`}
+        >
+          <TrendingUp className="w-4 h-4" /> Career Stats
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("history")}
+          className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 ${
+            activeTab === "history"
+              ? "border-emerald-500 text-emerald-400"
+              : "border-transparent text-zinc-400 hover:text-zinc-200"
+          }`}
+        >
+          <History className="w-4 h-4" /> Match History ({matchHistory.length})
+        </button>
+      </div>
+
+      {/* Tab 1: Profile & Preferences */}
+      {activeTab === "profile" && (
+        <form onSubmit={handleSaveProfile} className="space-y-6">
+          {/* Basic Details Card */}
+          <Card>
+            <CardHeader
+              title="General Information"
+              description="Manage your bio, location, and dominant playing side."
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Input
+                label="City / Neighborhood"
+                placeholder="e.g. Indiranagar, Bengaluru"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+              />
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-zinc-300">Dominant Side</label>
+                <select
+                  value={preferredSide}
+                  onChange={(e) => setPreferredSide(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                >
+                  <option value="Right">Right (Right-handed / Right-footed)</option>
+                  <option value="Left">Left (Left-handed / Left-footed)</option>
+                  <option value="Ambidextrous">Ambidextrous / Both</option>
+                </select>
+              </div>
+
+              <div className="sm:col-span-2 flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-zinc-300">Player Bio</label>
+                <textarea
+                  rows={3}
+                  placeholder="Share your playing experience, favorite format, or team playstyle..."
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+          </Card>
+
+          {/* Sports & Skill Preferences Card */}
+          <Card>
+            <CardHeader
+              title="Sport Preferences & Skill Levels"
+              description="Select which sports you play, your skill tier, and preferred field positions."
             />
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-zinc-300">Dominant Side</label>
-              <select
-                value={preferredSide}
-                onChange={(e) => setPreferredSide(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
-              >
-                <option value="Right">Right (Right-handed / Right-footed)</option>
-                <option value="Left">Left (Left-handed / Left-footed)</option>
-                <option value="Ambidextrous">Ambidextrous / Both</option>
-              </select>
-            </div>
+            <div className="space-y-4">
+              {sports.map((sport) => {
+                const isCricket = sport.slug === "cricket";
+                const pref = sportPrefs[sport.id];
+                const isEnabled = pref?.enabled ?? false;
+                const positions = isCricket ? CRICKET_POSITIONS : FOOTBALL_POSITIONS;
 
-            <div className="sm:col-span-2 flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-zinc-300">Player Bio</label>
-              <textarea
-                rows={3}
-                placeholder="Share your playing experience, favorite format, or team playstyle..."
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
-              />
-            </div>
-          </div>
-        </Card>
-
-        {/* Sports & Skill Preferences Card */}
-        <Card>
-          <CardHeader
-            title="Sport Preferences & Skill Levels"
-            description="Select which sports you play, your skill tier, and preferred field positions."
-          />
-
-          <div className="space-y-4">
-            {sports.map((sport) => {
-              const isCricket = sport.slug === "cricket";
-              const pref = sportPrefs[sport.id];
-              const isEnabled = pref?.enabled ?? false;
-              const positions = isCricket ? CRICKET_POSITIONS : FOOTBALL_POSITIONS;
-
-              return (
-                <div
-                  key={sport.id}
-                  className={`p-4 rounded-xl border transition-all ${
-                    isEnabled
-                      ? "bg-zinc-900/90 border-zinc-700"
-                      : "bg-zinc-950/40 border-zinc-800/80 opacity-70"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl">{isCricket ? "🏏" : "⚽"}</span>
-                      <div>
-                        <h4 className="font-semibold text-zinc-200 text-sm">{sport.name}</h4>
-                        <p className="text-xs text-zinc-400">{sport.description}</p>
-                      </div>
-                    </div>
-                    <Button
-                      type="button"
-                      variant={isEnabled ? "primary" : "outline"}
-                      size="sm"
-                      onClick={() => handleToggleSport(sport.id, positions[0])}
-                    >
-                      {isEnabled ? "Enabled" : "Add Sport"}
-                    </Button>
-                  </div>
-
-                  {isEnabled && (
-                    <div className="mt-4 pt-4 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {/* Skill Tier */}
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-semibold text-zinc-300">Skill Level</label>
-                        <div className="grid grid-cols-3 gap-1.5">
-                          {(["BEGINNER", "INTERMEDIATE", "ADVANCED"] as SkillLevel[]).map((level) => (
-                            <button
-                              key={level}
-                              type="button"
-                              onClick={() => handleSkillChange(sport.id, level)}
-                              className={`py-1.5 px-2 rounded-lg text-xs font-semibold border transition-all ${
-                                pref.skill_level === level
-                                  ? level === "ADVANCED"
-                                    ? "bg-rose-500/20 border-rose-500 text-rose-300"
-                                    : level === "INTERMEDIATE"
-                                    ? "bg-purple-500/20 border-purple-500 text-purple-300"
-                                    : "bg-blue-500/20 border-blue-500 text-blue-300"
-                                  : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
-                              }`}
-                            >
-                              {level.charAt(0) + level.slice(1).toLowerCase()}
-                            </button>
-                          ))}
+                return (
+                  <div
+                    key={sport.id}
+                    className={`p-4 rounded-xl border transition-all ${
+                      isEnabled
+                        ? "bg-zinc-900/90 border-zinc-700"
+                        : "bg-zinc-950/40 border-zinc-800/80 opacity-70"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className="text-2xl">{isCricket ? "🏏" : "⚽"}</span>
+                        <div>
+                          <h4 className="font-semibold text-zinc-200 text-sm">{sport.name}</h4>
+                          <p className="text-xs text-zinc-400">{sport.description}</p>
                         </div>
                       </div>
+                      <Button
+                        type="button"
+                        variant={isEnabled ? "primary" : "outline"}
+                        size="sm"
+                        onClick={() => handleToggleSport(sport.id, positions[0])}
+                      >
+                        {isEnabled ? "Enabled" : "Add Sport"}
+                      </Button>
+                    </div>
 
-                      {/* Primary Position */}
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-semibold text-zinc-300">Primary Position</label>
-                        <select
-                          value={pref.primary_position}
-                          onChange={(e) => handlePositionChange(sport.id, e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    {isEnabled && (
+                      <div className="mt-4 pt-4 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {/* Skill Tier */}
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-xs font-semibold text-zinc-300">Skill Level</label>
+                          <div className="grid grid-cols-3 gap-1.5">
+                            {(["BEGINNER", "INTERMEDIATE", "ADVANCED"] as SkillLevel[]).map((level) => (
+                              <button
+                                key={level}
+                                type="button"
+                                onClick={() => handleSkillChange(sport.id, level)}
+                                className={`py-1.5 px-2 rounded-lg text-xs font-semibold border transition-all ${
+                                  pref.skill_level === level
+                                    ? level === "ADVANCED"
+                                      ? "bg-rose-500/20 border-rose-500 text-rose-300"
+                                      : level === "INTERMEDIATE"
+                                      ? "bg-purple-500/20 border-purple-500 text-purple-300"
+                                      : "bg-blue-500/20 border-blue-500 text-blue-300"
+                                    : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+                                }`}
+                              >
+                                {level.charAt(0) + level.slice(1).toLowerCase()}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Primary Position */}
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-xs font-semibold text-zinc-300">Primary Position</label>
+                          <select
+                            value={pref.primary_position}
+                            onChange={(e) => handlePositionChange(sport.id, e.target.value)}
+                            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                          >
+                            {positions.map((pos) => (
+                              <option key={pos} value={pos}>
+                                {pos}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+
+          {/* Action Button */}
+          <div className="flex justify-end">
+            <Button type="submit" size="lg" isLoading={saving} className="w-full sm:w-auto">
+              <Save className="w-4 h-4 mr-2" /> Save Profile Preferences
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {/* Tab 2: Career Statistics */}
+      {activeTab === "stats" && (
+        <div className="space-y-6">
+          {loadingStats ? (
+            <LoadingSpinner message="Calculating verified match statistics..." className="py-12" />
+          ) : (
+            <>
+              {/* Cricket Stats Card */}
+              <Card>
+                <CardHeader
+                  title="🏏 Cricket Career Statistics"
+                  description="Aggregated performance figures across all completed friendly cricket matches."
+                />
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
+                    <span className="text-2xl font-black text-zinc-100">
+                      {careerStats?.cricket.matches_played || 0}
+                    </span>
+                    <span className="text-xs text-zinc-400 mt-1">Matches Played</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
+                    <span className="text-2xl font-black text-emerald-400">
+                      {careerStats?.cricket.total_runs || 0}
+                    </span>
+                    <span className="text-xs text-zinc-400 mt-1">Runs Scored</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
+                    <span className="text-2xl font-black text-amber-400">
+                      {careerStats?.cricket.strike_rate?.toFixed(1) || "0.0"}
+                    </span>
+                    <span className="text-xs text-zinc-400 mt-1">Strike Rate</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
+                    <span className="text-2xl font-black text-rose-400">
+                      {careerStats?.cricket.wickets_taken || 0}
+                    </span>
+                    <span className="text-xs text-zinc-400 mt-1">Wickets Taken</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-4 mt-4 pt-4 border-t border-zinc-800 text-center">
+                  <div>
+                    <span className="text-lg font-bold text-zinc-200">
+                      {careerStats?.cricket.balls_faced || 0}
+                    </span>
+                    <p className="text-[11px] text-zinc-400">Balls Faced</p>
+                  </div>
+                  <div>
+                    <span className="text-lg font-bold text-zinc-200">
+                      {careerStats?.cricket.overs_bowled || 0}
+                    </span>
+                    <p className="text-[11px] text-zinc-400">Overs Bowled</p>
+                  </div>
+                  <div>
+                    <span className="text-lg font-bold text-zinc-200">
+                      {careerStats?.cricket.bowling_economy?.toFixed(2) || "0.00"}
+                    </span>
+                    <p className="text-[11px] text-zinc-400">Economy Rate</p>
+                  </div>
+                </div>
+              </Card>
+
+              {/* Football Stats Card */}
+              <Card>
+                <CardHeader
+                  title="⚽ Football Career Statistics"
+                  description="Aggregated match records across all completed football fixtures."
+                />
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
+                    <span className="text-2xl font-black text-zinc-100">
+                      {careerStats?.football.matches_played || 0}
+                    </span>
+                    <span className="text-xs text-zinc-400 mt-1">Matches Played</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
+                    <span className="text-2xl font-black text-emerald-400">
+                      {careerStats?.football.goals || 0}
+                    </span>
+                    <span className="text-xs text-zinc-400 mt-1">Goals Scored</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
+                    <span className="text-2xl font-black text-yellow-400">
+                      {careerStats?.football.yellow_cards || 0}
+                    </span>
+                    <span className="text-xs text-zinc-400 mt-1">Yellow Cards</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
+                    <span className="text-2xl font-black text-red-500">
+                      {careerStats?.football.red_cards || 0}
+                    </span>
+                    <span className="text-xs text-zinc-400 mt-1">Red Cards</span>
+                  </div>
+                </div>
+
+                <div className="mt-4 pt-4 border-t border-zinc-800 text-center">
+                  <span className="text-lg font-bold text-zinc-200">
+                    {careerStats?.football.substitutions_in || 0}
+                  </span>
+                  <p className="text-[11px] text-zinc-400">Substitutions Recorded</p>
+                </div>
+              </Card>
+
+              {/* Verified stats badge note */}
+              <div className="p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800 text-xs text-zinc-400 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>
+                  Statistics are calculated strictly from official completed games. Cancelled matches are never counted toward records.
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Tab 3: Match History */}
+      {activeTab === "history" && (
+        <div className="space-y-4">
+          {loadingHistory ? (
+            <LoadingSpinner message="Retrieving match participation records..." className="py-12" />
+          ) : matchHistory.length === 0 ? (
+            <EmptyState
+              icon={History}
+              title="No Match History Found"
+              description="You have not participated in any completed or scheduled matches yet."
+              actionText="Browse Matches"
+              onAction={() => (window.location.href = "/matches")}
+            />
+          ) : (
+            <div className="space-y-3">
+              {matchHistory.map((m) => {
+                const isCricket = m.sport_slug === "cricket";
+                const isCancelled = m.status === "CANCELLED";
+
+                return (
+                  <div
+                    key={m.match_id}
+                    className={`p-4 rounded-xl border transition-all ${
+                      isCancelled
+                        ? "bg-zinc-950/40 border-zinc-800/60 opacity-80"
+                        : "bg-zinc-900 border-zinc-800 hover:border-zinc-700"
+                    }`}
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-base">{isCricket ? "🏏" : "⚽"}</span>
+                          <span className="font-bold text-sm text-zinc-100">{m.title}</span>
+                          <Badge variant={isCancelled ? "neutral" : "football"}>
+                            {m.status}
+                          </Badge>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                          {m.venue_name && (
+                            <span className="flex items-center gap-1">
+                              <MapPin className="w-3.5 h-3.5 text-zinc-500" /> {m.venue_name}
+                            </span>
+                          )}
+                          <span>•</span>
+                          <span>{new Date(m.scheduled_start_time).toLocaleDateString()}</span>
+                          {m.match_format && (
+                            <>
+                              <span>•</span>
+                              <span className="text-zinc-300 font-medium">
+                                {m.match_format}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        {m.score_summary && (
+                          <p className="text-xs text-zinc-300">
+                            Score: {m.score_summary}
+                          </p>
+                        )}
+                        {m.final_result && (
+                          <p className="text-xs font-semibold text-emerald-400 mt-1">
+                            Result: {m.final_result}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="shrink-0 flex items-center">
+                        <Link
+                          href={`/matches/${m.match_id}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition-colors"
                         >
-                          {positions.map((pos) => (
-                            <option key={pos} value={pos}>
-                              {pos}
-                            </option>
-                          ))}
-                        </select>
+                          View Scorecard <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
                       </div>
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-
-        {/* Action Button */}
-        <div className="flex justify-end">
-          <Button type="submit" size="lg" isLoading={saving} className="w-full sm:w-auto">
-            <Save className="w-4 h-4 mr-2" /> Save Profile Preferences
-          </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
-      </form>
+      )}
     </div>
   );
 }

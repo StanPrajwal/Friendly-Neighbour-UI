@@ -544,6 +544,55 @@ class ApiClient {
     });
   }
 
+  // --- Notifications Endpoints ---
+  async getNotifications(params?: {
+    unread_only?: boolean;
+    skip?: number;
+    limit?: number;
+  }): Promise<import("@/types").NotificationListResponse> {
+    const searchParams = new URLSearchParams();
+    if (params?.unread_only) searchParams.append("unread_only", "true");
+    if (params?.skip) searchParams.append("skip", params.skip.toString());
+    if (params?.limit) searchParams.append("limit", params.limit.toString());
+    const query = searchParams.toString();
+    return this.request<import("@/types").NotificationListResponse>(
+      `/notifications${query ? `?${query}` : ""}`
+    );
+  }
+
+  async getUnreadNotificationCount(): Promise<import("@/types").NotificationUnreadCountResponse> {
+    return this.request<import("@/types").NotificationUnreadCountResponse>("/notifications/unread-count");
+  }
+
+  async markNotificationAsRead(notificationId: string): Promise<import("@/types").NotificationItem> {
+    return this.request<import("@/types").NotificationItem>(`/notifications/${notificationId}/read`, {
+      method: "PATCH",
+    });
+  }
+
+  async markAllNotificationsAsRead(): Promise<{ message: string; marked_read: number }> {
+    return this.request<{ message: string; marked_read: number }>("/notifications/mark-all-read", {
+      method: "POST",
+    });
+  }
+
+  // --- Match History & Career Statistics Endpoints ---
+  async getUserMatchHistory(userId: string): Promise<import("@/types").PlayerMatchHistoryItem[]> {
+    return this.request<import("@/types").PlayerMatchHistoryItem[]>(`/users/${userId}/matches`);
+  }
+
+  async getUserCareerStats(userId: string): Promise<import("@/types").PlayerCareerStats> {
+    return this.request<import("@/types").PlayerCareerStats>(`/users/${userId}/stats`);
+  }
+
+  async getTeamMatchHistory(teamId: string): Promise<import("@/types").TeamMatchHistoryItem[]> {
+    return this.request<import("@/types").TeamMatchHistoryItem[]>(`/teams/${teamId}/matches`);
+  }
+
+  async getTeamPerformanceStats(teamId: string): Promise<import("@/types").TeamPerformanceStats> {
+    return this.request<import("@/types").TeamPerformanceStats>(`/teams/${teamId}/stats`);
+  }
+
   // --- Health Endpoint ---
   async getHealth(): Promise<{ status: string; database: string }> {
     return this.request<{ status: string; database: string }>("/health");

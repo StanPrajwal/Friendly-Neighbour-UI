@@ -18,9 +18,20 @@ import {
   Settings,
   Mail,
   Send,
+  Calendar,
+  History,
+  Trophy,
+  ArrowRight,
 } from "lucide-react";
 import { api } from "@/lib/api";
-import { Team, TeamMember, TeamMembershipRequest, TeamInvitation } from "@/types";
+import {
+  Team,
+  TeamMember,
+  TeamMembershipRequest,
+  TeamInvitation,
+  TeamPerformanceStats,
+  TeamMatchHistoryItem,
+} from "@/types";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -42,10 +53,12 @@ export default function TeamDetailsPage({
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [joinRequests, setJoinRequests] = useState<TeamMembershipRequest[]>([]);
   const [invitations, setInvitations] = useState<TeamInvitation[]>([]);
+  const [teamStats, setTeamStats] = useState<TeamPerformanceStats | null>(null);
+  const [teamMatches, setTeamMatches] = useState<TeamMatchHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Active Tab: "roster" | "requests" | "invite" | "settings"
-  const [activeTab, setActiveTab] = useState<"roster" | "requests" | "invite" | "settings">("roster");
+  // Active Tab: "roster" | "history" | "requests" | "invite" | "settings"
+  const [activeTab, setActiveTab] = useState<"roster" | "history" | "requests" | "invite" | "settings">("roster");
 
   // Join Request state
   const [joinMessage, setJoinMessage] = useState("");
@@ -66,10 +79,16 @@ export default function TeamDetailsPage({
 
   const loadTeamData = async () => {
     try {
-      const fetchedTeam = await api.getTeam(teamId);
+      const [fetchedTeam, fetchedMembers, stats, matches] = await Promise.all([
+        api.getTeam(teamId),
+        api.getTeamMembers(teamId),
+        api.getTeamPerformanceStats(teamId).catch(() => null),
+        api.getTeamMatchHistory(teamId).catch(() => []),
+      ]);
       setTeam(fetchedTeam);
-      const fetchedMembers = await api.getTeamMembers(teamId);
       setMembers(fetchedMembers);
+      setTeamStats(stats);
+      setTeamMatches(matches);
 
       if (user && fetchedTeam.captain_id === user.id) {
         const [reqs, invites] = await Promise.all([
@@ -232,6 +251,14 @@ export default function TeamDetailsPage({
                 )}
                 <span>•</span>
                 <span>{members.length} Members</span>
+                {teamStats && teamStats.matches_played > 0 && (
+                  <>
+                    <span>•</span>
+                    <span className="text-zinc-300 font-medium">
+                      {teamStats.wins}W - {teamStats.draws}D - {teamStats.losses}L
+                    </span>
+                  </>
+                )}
                 <span>•</span>
                 <span className={team.is_recruiting ? "text-emerald-400 font-semibold" : "text-zinc-500"}>
                   {team.is_recruiting ? "Recruiting Open" : "Roster Full"}
@@ -298,6 +325,17 @@ export default function TeamDetailsPage({
           }`}
         >
           <Users className="w-4 h-4" /> Team Roster ({members.length})
+        </button>
+
+        <button
+          onClick={() => setActiveTab("history")}
+          className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 ${
+            activeTab === "history"
+              ? "border-emerald-500 text-emerald-400"
+              : "border-transparent text-zinc-400 hover:text-zinc-200"
+          }`}
+        >
+          <History className="w-4 h-4" /> Fixtures & Results ({teamMatches.length})
         </button>
 
         {isCaptain && (
@@ -410,6 +448,120 @@ export default function TeamDetailsPage({
               );
             })}
           </div>
+        </div>
+      )}
+
+      {/* Tab: Fixtures & Match History */}
+      {activeTab === "history" && (
+        <div className="space-y-6">
+          {/* Performance Summary Card */}
+          {teamStats && (
+            <Card>
+              <CardHeader
+                title="🏆 Team Performance Overview"
+                description="Aggregated match records from officially recorded, completed fixtures."
+              />
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
+                  <span className="text-2xl font-black text-zinc-100">
+                    {teamStats.matches_played}
+                  </span>
+                  <span className="text-xs text-zinc-400 mt-1">Matches Played</span>
+                </div>
+                <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
+                  <span className="text-2xl font-black text-emerald-400">
+                    {teamStats.wins}
+                  </span>
+                  <span className="text-xs text-zinc-400 mt-1">Wins</span>
+                </div>
+                <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
+                  <span className="text-2xl font-black text-amber-400">
+                    {teamStats.draws}
+                  </span>
+                  <span className="text-xs text-zinc-400 mt-1">Draws / Tied</span>
+                </div>
+                <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
+                  <span className="text-2xl font-black text-rose-400">
+                    {teamStats.losses}
+                  </span>
+                  <span className="text-xs text-zinc-400 mt-1">Losses</span>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {/* Fixtures List */}
+          {teamMatches.length === 0 ? (
+            <EmptyState
+              icon={History}
+              title="No Matches Recorded"
+              description="This team has not participated in any scheduled or completed matches yet."
+            />
+          ) : (
+            <div className="space-y-3">
+              {teamMatches.map((m) => {
+                const isCancelled = m.status === "CANCELLED";
+
+                return (
+                  <div
+                    key={m.match_id}
+                    className={`p-4 rounded-xl border transition-all ${
+                      isCancelled
+                        ? "bg-zinc-950/40 border-zinc-800/60 opacity-80"
+                        : "bg-zinc-900 border-zinc-800 hover:border-zinc-700"
+                    }`}
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-zinc-100">{m.title}</span>
+                          <Badge variant={isCancelled ? "neutral" : "football"}>
+                            {m.status}
+                          </Badge>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                          {m.venue_name && (
+                            <span className="flex items-center gap-1">
+                              <MapPin className="w-3.5 h-3.5 text-zinc-500" /> {m.venue_name}
+                            </span>
+                          )}
+                          <span>•</span>
+                          <span>{new Date(m.scheduled_start_time).toLocaleDateString()}</span>
+                          {m.opponent_team_name && (
+                            <>
+                              <span>•</span>
+                              <span className="text-zinc-300 font-medium">
+                                vs {m.opponent_team_name}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        {m.score_summary && (
+                          <p className="text-xs text-zinc-300">
+                            Score: {m.score_summary}
+                          </p>
+                        )}
+                        {m.result && (
+                          <p className="text-xs font-semibold text-emerald-400 mt-1">
+                            Result: {m.result}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="shrink-0 flex items-center">
+                        <Link
+                          href={`/matches/${m.match_id}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition-colors"
+                        >
+                          View Scorecard <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

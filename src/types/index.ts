@@ -489,3 +489,108 @@ export interface FootballLiveScore {
   final_result?: string | null;
 }
 
+// --- Notifications, Match History & Career Stats Types ---
+export type NotificationType =
+  | "TEAM_INVITATION"
+  | "MEMBERSHIP_REQUEST"
+  | "MATCH_CHALLENGE"
+  | "MATCH_ACCEPTANCE"
+  | "MATCH_CANCELLATION"
+  | "MATCH_DETAILS_UPDATED"
+  | "UPCOMING_MATCH_REMINDER"
+  | "MATCH_COMPLETED"
+  | "SCORE_UPDATE";
+
+export interface NotificationItem {
+  id: string;
+  user_id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  data?: Record<string, any> | null;
+  is_read: boolean;
+  read_at?: string | null;
+  created_at: string;
+}
+
+export interface NotificationListResponse {
+  items: NotificationItem[];
+  total: number;
+  unread_count: number;
+}
+
+export interface NotificationUnreadCountResponse {
+  unread_count: number;
+}
+
+export interface CricketPlayerStats {
+  matches_played: number;
+  innings_batted: number;
+  total_runs: number;
+  balls_faced: number;
+  strike_rate: number;
+  fours: number;
+  sixes: number;
+  highest_score: number;
+  overs_bowled: number;
+  wickets_taken: number;
+  runs_conceded: number;
+  bowling_economy: number;
+}
+
+export interface FootballPlayerStats {
+  matches_played: number;
+  goals: number;
+  own_goals: number;
+  yellow_cards: number;
+  red_cards: number;
+  substitutions_in: number;
+}
+
+export interface PlayerCareerStats {
+  user_id: string;
+  user_name: string;
+  cricket: CricketPlayerStats;
+  football: FootballPlayerStats;
+}
+
+export interface PlayerMatchHistoryItem {
+  match_id: string;
+  title: string;
+  sport_name: string;
+  sport_slug: string;
+  match_type: string;
+  match_format: string;
+  venue_name: string;
+  city?: string | null;
+  scheduled_start_time: string;
+  status: string;
+  team_side?: string | null;
+  score_summary?: string | null;
+  final_result?: string | null;
+  has_scorecard: boolean;
+}
+
+export interface TeamMatchHistoryItem {
+  match_id: string;
+  title: string;
+  sport_name: string;
+  sport_slug: string;
+  opponent_team_name?: string | null;
+  venue_name: string;
+  city?: string | null;
+  scheduled_start_time: string;
+  status: string;
+  score_summary?: string | null;
+  result?: string | null;
+}
+
+export interface TeamPerformanceStats {
+  team_id: string;
+  team_name: string;
+  matches_played: number;
+  wins: number;
+  losses: number;
+  draws: number;
+}
+

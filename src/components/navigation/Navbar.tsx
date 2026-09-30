@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Badge } from "@/components/ui/Badge";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
@@ -74,12 +75,13 @@ export const Navbar: React.FC = () => {
           </nav>
 
           {/* Auth Actions (Desktop) */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="flex items-center gap-3">
             {user ? (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <NotificationBell />
                 <Link
                   href="/profile"
-                  className="flex items-center gap-2.5 p-1.5 pr-3 rounded-full bg-zinc-900 border border-zinc-800 hover:border-zinc-700 transition-colors"
+                  className="hidden md:flex items-center gap-2.5 p-1.5 pr-3 rounded-full bg-zinc-900 border border-zinc-800 hover:border-zinc-700 transition-colors"
                 >
                   <div className="w-7 h-7 rounded-full bg-emerald-600/30 text-emerald-400 font-bold text-xs flex items-center justify-center">
                     {user.full_name.charAt(0)}
@@ -92,13 +94,13 @@ export const Navbar: React.FC = () => {
                 <button
                   onClick={logout}
                   title="Logout"
-                  className="p-2 text-zinc-400 hover:text-red-400 hover:bg-zinc-900 rounded-xl transition-colors"
+                  className="hidden md:block p-2 text-zinc-400 hover:text-red-400 hover:bg-zinc-900 rounded-xl transition-colors"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
               </div>
             ) : !isAuthPage ? (
-              <div className="flex items-center gap-2">
+              <div className="hidden md:flex items-center gap-2">
                 <Link
                   href="/login"
                   className="px-3.5 py-2 rounded-xl text-sm font-medium text-zinc-300 hover:text-white hover:bg-zinc-900 transition-colors"
