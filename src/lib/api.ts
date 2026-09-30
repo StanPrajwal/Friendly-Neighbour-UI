@@ -503,6 +503,47 @@ class ApiClient {
     return this.request<import("@/types").CricketFullScorecard>(`/matches/${matchId}/cricket/scorecard`);
   }
 
+  // --- Football Scoring Engine Endpoints ---
+  async getFootballLiveScore(matchId: string): Promise<import("@/types").FootballLiveScore> {
+    return this.request<import("@/types").FootballLiveScore>(`/matches/${matchId}/football/live`);
+  }
+
+  async configureFootballMatch(
+    matchId: string,
+    data: import("@/types").FootballMatchConfigCreate
+  ): Promise<import("@/types").FootballLiveScore> {
+    return this.request<import("@/types").FootballLiveScore>(`/matches/${matchId}/football/config`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async sendFootballClockAction(
+    matchId: string,
+    data: import("@/types").FootballMatchClockAction
+  ): Promise<import("@/types").FootballLiveScore> {
+    return this.request<import("@/types").FootballLiveScore>(`/matches/${matchId}/football/clock`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async recordFootballEvent(
+    matchId: string,
+    data: import("@/types").FootballMatchEventCreate
+  ): Promise<import("@/types").FootballLiveScore> {
+    return this.request<import("@/types").FootballLiveScore>(`/matches/${matchId}/football/events`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async undoFootballEvent(matchId: string): Promise<import("@/types").FootballLiveScore> {
+    return this.request<import("@/types").FootballLiveScore>(`/matches/${matchId}/football/undo`, {
+      method: "POST",
+    });
+  }
+
   // --- Health Endpoint ---
   async getHealth(): Promise<{ status: string; database: string }> {
     return this.request<{ status: string; database: string }>("/health");

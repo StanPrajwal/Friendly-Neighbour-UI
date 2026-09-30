@@ -388,3 +388,104 @@ export interface CricketFullScorecard {
   innings: CricketInningsScorecard[];
 }
 
+// --- Football Scoring Engine Types ---
+export type MatchPeriod =
+  | "PRE_MATCH"
+  | "FIRST_HALF"
+  | "HALF_TIME"
+  | "SECOND_HALF"
+  | "EXTRA_TIME_1"
+  | "EXTRA_TIME_BREAK"
+  | "EXTRA_TIME_2"
+  | "PENALTY_SHOOTOUT"
+  | "FULL_TIME";
+
+export type ClockStatus = "STOPPED" | "RUNNING" | "PAUSED";
+
+export type FootballEventType =
+  | "GOAL"
+  | "OWN_GOAL"
+  | "YELLOW_CARD"
+  | "RED_CARD"
+  | "SUBSTITUTION"
+  | "PENALTY_SHOOTOUT_KICK"
+  | "PERIOD_TRANSITION";
+
+export type FootballTeamSide = "TEAM_A" | "TEAM_B";
+
+export interface FootballMatchConfigCreate {
+  half_duration_minutes: number;
+  halves_count: number;
+  extra_time_enabled: boolean;
+  extra_time_half_minutes: number;
+  penalty_shootout_enabled: boolean;
+  max_substitutions?: number | null;
+  team_a_name: string;
+  team_b_name: string;
+  allowed_scorekeeper_ids?: string[];
+}
+
+export interface FootballMatchClockAction {
+  action: "START" | "PAUSE" | "RESUME" | "END_PERIOD" | "START_NEXT_PERIOD" | "FULL_TIME" | "ADJUST_TIME";
+  adjust_minute?: number | null;
+  stoppage_time_minutes?: number | null;
+}
+
+export interface FootballMatchEventCreate {
+  event_type: FootballEventType;
+  team_side?: FootballTeamSide | null;
+  player_id?: string | null;
+  secondary_player_id?: string | null;
+  notes?: string | null;
+  is_shootout?: boolean;
+  shootout_scored?: boolean | null;
+}
+
+export interface FootballEvent {
+  id: string;
+  sequence_number: number;
+  event_type: FootballEventType;
+  period: MatchPeriod;
+  team_side?: FootballTeamSide | null;
+  match_minute: number;
+  stoppage_minute?: number | null;
+  display_minute: string;
+  player_id?: string | null;
+  player_name?: string | null;
+  secondary_player_id?: string | null;
+  secondary_player_name?: string | null;
+  notes?: string | null;
+  is_shootout: boolean;
+  shootout_scored?: boolean | null;
+  is_undone: boolean;
+  scorekeeper_id: string;
+  created_at: string;
+}
+
+export interface FootballClock {
+  period: MatchPeriod;
+  status: ClockStatus;
+  current_seconds: number;
+  current_minute: number;
+  display_time: string;
+  is_running: boolean;
+  stoppage_time_minutes: number;
+}
+
+export interface FootballLiveScore {
+  match_id: string;
+  match_title: string;
+  team_a_name: string;
+  team_b_name: string;
+  team_a_score: number;
+  team_b_score: number;
+  team_a_shootout_score: number;
+  team_b_shootout_score: number;
+  clock: FootballClock;
+  recent_events: FootballEvent[];
+  team_a_events: FootballEvent[];
+  team_b_events: FootballEvent[];
+  is_match_completed: boolean;
+  final_result?: string | null;
+}
+

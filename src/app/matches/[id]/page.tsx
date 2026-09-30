@@ -43,6 +43,12 @@ import { ActiveBowlerCard } from "@/components/cricket/ActiveBowlerCard";
 import { ScorekeeperConsole } from "@/components/cricket/ScorekeeperConsole";
 import { DetailedScorecard } from "@/components/cricket/DetailedScorecard";
 import { CricketMatchSetupModal } from "@/components/cricket/CricketMatchSetupModal";
+import { useFootballLiveScore } from "@/hooks/useFootballLiveScore";
+import { FootballLiveHeader } from "@/components/football/FootballLiveHeader";
+import { FootballTimeline } from "@/components/football/FootballTimeline";
+import { FootballScorekeeperConsole } from "@/components/football/FootballScorekeeperConsole";
+import { FootballMatchSetupModal } from "@/components/football/FootballMatchSetupModal";
+import { FootballLiveScore } from "@/types";
 import { MatchRulesEditModal } from "@/components/matches/MatchRulesEditModal";
 
 
@@ -80,6 +86,14 @@ export default function MatchDetailsPage({
   const [isSetupModalOpen, setIsSetupModalOpen] = useState(false);
   const [isRulesEditModalOpen, setIsRulesEditModalOpen] = useState(false);
   const [showScorecardTab, setShowScorecardTab] = useState(false);
+
+  // Football scoring state
+  const {
+    liveScore: footballLiveScore,
+    setLiveScore: setFootballLiveScore,
+    isConnected: isFootballWsConnected,
+  } = useFootballLiveScore(matchId);
+  const [isFootballSetupModalOpen, setIsFootballSetupModalOpen] = useState(false);
 
 
   const loadMatch = async () => {
@@ -122,6 +136,7 @@ export default function MatchDetailsPage({
 
   const isCreator = user?.id === match.creator_id;
   const isCricket = match.sport?.slug === "cricket";
+  const isFootball = match.sport?.slug === "football";
   const myParticipant = user ? match.participants.find((p) => p.user_id === user.id) : null;
   const isConfirmed = myParticipant?.status === "CONFIRMED";
   const isWaitlisted = myParticipant?.status === "WAITLIST";
@@ -492,6 +507,58 @@ export default function MatchDetailsPage({
         </div>
       )}
 
+      {/* Football Live Scoring Section */}
+      {isFootball && (
+        <div className="space-y-4">
+          {footballLiveScore ? (
+            <>
+              <FootballLiveHeader
+                score={footballLiveScore}
+                isConnected={isFootballWsConnected}
+              />
+
+              <div className="space-y-4">
+                {(isCreator || isConfirmed) && (
+                  <FootballScorekeeperConsole
+                    matchId={matchId}
+                    liveScore={footballLiveScore}
+                    participants={match.participants}
+                    onScoreUpdated={(updated: FootballLiveScore) =>
+                      setFootballLiveScore(updated)
+                    }
+                  />
+                )}
+
+                <FootballTimeline score={footballLiveScore} />
+              </div>
+            </>
+          ) : (
+            <Card className="p-6 text-center space-y-3 bg-zinc-900/60 border border-zinc-800">
+              <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto text-xl">
+                ⚽
+              </div>
+              <h3 className="text-base font-bold text-zinc-100">Live Football Scoring</h3>
+              <p className="text-xs text-zinc-400 max-w-md mx-auto">
+                {isCreator
+                  ? "Configure match timing (halves, duration, extra time, substitution limits) to kick off the authoritative match clock and scoreboard."
+                  : "Match scoring has not started yet. Waiting for the match organizer to initialize the match clock."}
+              </p>
+              {isCreator && (
+                <div className="pt-2">
+                  <Button
+                    size="sm"
+                    onClick={() => setIsFootballSetupModalOpen(true)}
+                    className="shadow-lg shadow-emerald-950/60"
+                  >
+                    <Play className="w-3.5 h-3.5 mr-1.5" /> Initialize Football Match
+                  </Button>
+                </div>
+              )}
+            </Card>
+          )}
+        </div>
+      )}
+
       {/* Ground Venue & Map Navigation */}
       <Card>
         <CardHeader
@@ -737,6 +804,21 @@ export default function MatchDetailsPage({
           onConfigured={(sc: CricketLiveScore) => {
             setLiveScore(sc);
             setIsSetupModalOpen(false);
+          }}
+        />
+      )}
+
+      {/* Football Match Setup Modal */}
+      {isFootball && isFootballSetupModalOpen && (
+        <FootballMatchSetupModal
+          matchId={matchId}
+          isOpen={isFootballSetupModalOpen}
+          initialTeamAName={match.host_team?.name || "Home Team"}
+          initialTeamBName="Away Team"
+          onClose={() => setIsFootballSetupModalOpen(false)}
+          onConfigSaved={(sc: FootballLiveScore) => {
+            setFootballLiveScore(sc);
+            setIsFootballSetupModalOpen(false);
           }}
         />
       )}
