@@ -82,6 +82,7 @@ export default function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
+            showPasswordToggle
           />
 
           <Button type="submit" isLoading={loading} className="w-full mt-2">
