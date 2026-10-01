@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { MessageSquarePlus, X, Send, CheckCircle, AlertCircle, Bug } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -19,6 +20,7 @@ const FEEDBACK_CATEGORIES = [
 export function BetaFeedbackModal() {
   const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [category, setCategory] = useState("BUG");
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
@@ -26,6 +28,10 @@ export function BetaFeedbackModal() {
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleOpen = () => {
     setIsOpen(true);
@@ -83,15 +89,15 @@ export function BetaFeedbackModal() {
         <span className="hidden sm:inline">Beta Feedback</span>
       </button>
 
-      {/* Modal Dialog with Viewport Bounds and Scroll Protection */}
-      {isOpen && (
+      {/* Render modal directly in document.body via Portal to escape header backdrop-filter & stacking context */}
+      {isOpen && mounted && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150"
+          className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm overflow-y-auto"
           onClick={(e) => {
             if (e.target === e.currentTarget) handleClose();
           }}
         >
-          <div className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl overflow-hidden my-auto">
+          <div className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl overflow-hidden my-auto relative z-10">
             {/* Header (pinned) */}
             <div className="flex items-center justify-between p-4 sm:p-5 border-b border-zinc-800 shrink-0 bg-zinc-900">
               <div className="flex items-center gap-2.5">
@@ -201,7 +207,8 @@ export function BetaFeedbackModal() {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
