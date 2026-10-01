@@ -59,7 +59,7 @@ export default function HomePage() {
           </div>
 
           <div className="shrink-0 flex items-center justify-center">
-            <div className="relative w-44 h-44 sm:w-56 sm:h-56 rounded-3xl overflow-hidden shadow-2xl shadow-emerald-950/80 border border-emerald-500/20 group hover:scale-105 transition-transform duration-300">
+            <div className="relative w-44 h-44 sm:w-56 sm:h-56 rounded-3xl overflow-hidden shadow-2xl group hover:scale-105 transition-transform duration-300">
               <Image
                 src="/logo.png"
                 alt="Friendly Neighbour Crest"

@@ -53,7 +53,7 @@ export default function RegisterPage() {
     <div className="max-w-md mx-auto py-8">
       <div className="flex justify-center mb-6">
         <Link href="/" className="inline-flex items-center gap-3 group">
-          <div className="relative w-12 h-12 rounded-2xl overflow-hidden shadow-lg shadow-emerald-950 border border-emerald-500/30 group-hover:scale-105 transition-transform">
+          <div className="relative w-12 h-12 rounded-2xl overflow-hidden shadow-lg group-hover:scale-105 transition-transform">
             <Image
               src="/icon-192.png"
               alt="Friendly Neighbour Logo"

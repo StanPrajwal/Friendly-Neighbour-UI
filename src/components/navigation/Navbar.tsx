@@ -41,7 +41,7 @@ export const Navbar: React.FC = () => {
       <header className="sticky top-0 z-40 w-full border-b border-zinc-800 bg-zinc-950/80 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="relative w-9 h-9 rounded-xl overflow-hidden shadow-md shadow-emerald-950/50 group-hover:scale-105 transition-transform border border-emerald-500/30">
+            <div className="relative w-9 h-9 rounded-xl overflow-hidden shadow-md group-hover:scale-105 transition-transform">
               <Image
                 src="/icon-192.png"
                 alt="Friendly Neighbour Logo"
