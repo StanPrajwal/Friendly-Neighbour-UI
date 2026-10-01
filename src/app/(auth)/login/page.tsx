@@ -40,17 +40,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleDemoFill = (type: "player" | "captain") => {
-    if (type === "captain") {
-      setEmail("captain@example.com");
-      setPassword("CaptainPass123!");
-    } else {
-      setEmail("player@example.com");
-      setPassword("PlayerPass123!");
-    }
-    setError(null);
-  };
-
   return (
     <div className="max-w-md mx-auto py-8">
       <div className="flex justify-center mb-6">
@@ -87,7 +76,7 @@ export default function LoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4" autoComplete="off">
           <Input
             label="Email Address"
             type="email"
@@ -95,6 +84,7 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
+            autoComplete="off"
           />
 
           <Input
@@ -105,6 +95,7 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             required
             showPasswordToggle
+            autoComplete="new-password"
           />
 
           <Button type="submit" isLoading={loading} className="w-full mt-2">
@@ -112,26 +103,7 @@ export default function LoginPage() {
           </Button>
         </form>
 
-        <div className="mt-6 pt-5 border-t border-zinc-800/80 text-center space-y-4">
-          <div className="flex items-center justify-center gap-2">
-            <span className="text-xs text-zinc-500">Quick Test Fill:</span>
-            <button
-              type="button"
-              onClick={() => handleDemoFill("player")}
-              className="text-xs text-zinc-400 hover:text-emerald-400 underline underline-offset-2"
-            >
-              Player
-            </button>
-            <span className="text-zinc-600">•</span>
-            <button
-              type="button"
-              onClick={() => handleDemoFill("captain")}
-              className="text-xs text-zinc-400 hover:text-indigo-400 underline underline-offset-2"
-            >
-              Captain
-            </button>
-          </div>
-
+        <div className="mt-6 pt-5 border-t border-zinc-800/80 text-center">
           <p className="text-xs text-zinc-400">
             Don&apos;t have an account yet?{" "}
             <Link href="/register" className="text-emerald-400 hover:underline font-semibold">

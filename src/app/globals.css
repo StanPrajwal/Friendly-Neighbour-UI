@@ -2,7 +2,6 @@
 @import "leaflet/dist/leaflet.css";
 
 :root {
-
   --background: #ffffff;
   --foreground: #171717;
 }
@@ -25,4 +24,16 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Fix browser autofill pale blue/white background in dark theme */
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus, 
+input:-webkit-autofill:active {
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: #f4f4f5 !important;
+  transition: background-color 50000s ease-in-out 0s;
+  box-shadow: inset 0 0 20px 20px #18181b !important;
+  caret-color: #f4f4f5 !important;
 }

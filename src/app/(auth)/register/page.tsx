@@ -85,13 +85,14 @@ export default function RegisterPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4" autoComplete="off">
           <Input
             label="Full Name"
             placeholder="Virat Kohli"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             required
+            autoComplete="off"
           />
 
           <Input
@@ -101,6 +102,7 @@ export default function RegisterPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
+            autoComplete="off"
           />
 
           <Input
@@ -109,6 +111,7 @@ export default function RegisterPage() {
             placeholder="+91 98765 43210"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
+            autoComplete="off"
           />
 
           <Input
@@ -119,6 +122,7 @@ export default function RegisterPage() {
             onChange={(e) => setPassword(e.target.value)}
             required
             showPasswordToggle
+            autoComplete="new-password"
           />
 
           <Button type="submit" isLoading={loading} className="w-full mt-4">
