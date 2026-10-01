@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Trophy, MapPin, Radio, ShieldCheck, Users, ArrowRight, Activity } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
@@ -14,45 +15,60 @@ export default function HomePage() {
   return (
     <div className="space-y-12">
       {/* Hero Section */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-emerald-950/40 via-zinc-900/60 to-zinc-950 border border-zinc-800 p-8 sm:p-12 text-center md:text-left">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-emerald-950/40 via-zinc-900/60 to-zinc-950 border border-zinc-800 p-8 sm:p-12">
         <div className="absolute top-0 right-0 -mr-16 -mt-16 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="max-w-3xl space-y-6 relative z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/60 border border-emerald-800/60 text-emerald-400 text-xs font-semibold">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            Phase 1 Foundation Live
+        <div className="flex flex-col md:flex-row items-center justify-between gap-8 relative z-10">
+          <div className="max-w-2xl space-y-6 text-center md:text-left">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/60 border border-emerald-800/60 text-emerald-400 text-xs font-semibold">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              Community Sports Platform
+            </div>
+
+            <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
+              Play <span className="text-emerald-400">Cricket</span> &{" "}
+              <span className="text-amber-400">Football</span> with your local community.
+            </h1>
+
+            <p className="text-zinc-400 text-base sm:text-lg leading-relaxed">
+              Friendly Neighbour connects sports lovers in your neighborhood. Discover upcoming matches,
+              join open slots automatically, explore local venues on the map, and experience real-time ball-by-ball scoring.
+            </p>
+
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-3.5 pt-2">
+              {user ? (
+                <Link href="/profile">
+                  <Button size="lg" className="shadow-lg shadow-emerald-950">
+                    Manage Profile & Sports <ArrowRight className="w-4 h-4 ml-1" />
+                  </Button>
+                </Link>
+              ) : (
+                <>
+                  <Link href="/register">
+                    <Button size="lg" className="shadow-lg shadow-emerald-950">
+                      Get Started <ArrowRight className="w-4 h-4 ml-1" />
+                    </Button>
+                  </Link>
+                  <Link href="/login">
+                    <Button variant="outline" size="lg">
+                      Sign In
+                    </Button>
+                  </Link>
+                </>
+              )}
+            </div>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
-            Play <span className="text-emerald-400">Cricket</span> &{" "}
-            <span className="text-amber-400">Football</span> with your local community.
-          </h1>
-
-          <p className="text-zinc-400 text-base sm:text-lg leading-relaxed">
-            Friendly Neighbour connects sports lovers in your neighborhood. Discover upcoming matches,
-            join open slots automatically, explore local venues on the map, and experience real-time ball-by-ball scoring.
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center md:justify-start gap-3.5 pt-2">
-            {user ? (
-              <Link href="/profile">
-                <Button size="lg" className="shadow-lg shadow-emerald-950">
-                  Manage Profile & Sports <ArrowRight className="w-4 h-4 ml-1" />
-                </Button>
-              </Link>
-            ) : (
-              <>
-                <Link href="/register">
-                  <Button size="lg" className="shadow-lg shadow-emerald-950">
-                    Get Started <ArrowRight className="w-4 h-4 ml-1" />
-                  </Button>
-                </Link>
-                <Link href="/login">
-                  <Button variant="outline" size="lg">
-                    Sign In
-                  </Button>
-                </Link>
-              </>
-            )}
+          <div className="shrink-0 flex items-center justify-center">
+            <div className="relative w-44 h-44 sm:w-56 sm:h-56 rounded-3xl overflow-hidden shadow-2xl shadow-emerald-950/80 border border-emerald-500/20 group hover:scale-105 transition-transform duration-300">
+              <Image
+                src="/logo.png"
+                alt="Friendly Neighbour Crest"
+                fill
+                sizes="(max-width: 640px) 176px, 224px"
+                className="object-cover"
+                priority
+              />
+            </div>
           </div>
         </div>
       </section>

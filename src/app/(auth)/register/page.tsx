@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { UserPlus, AlertCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -50,6 +51,27 @@ export default function RegisterPage() {
 
   return (
     <div className="max-w-md mx-auto py-8">
+      <div className="flex justify-center mb-6">
+        <Link href="/" className="inline-flex items-center gap-3 group">
+          <div className="relative w-12 h-12 rounded-2xl overflow-hidden shadow-lg shadow-emerald-950 border border-emerald-500/30 group-hover:scale-105 transition-transform">
+            <Image
+              src="/icon-192.png"
+              alt="Friendly Neighbour Logo"
+              fill
+              sizes="48px"
+              className="object-cover"
+              priority
+            />
+          </div>
+          <div className="flex flex-col text-left">
+            <span className="font-bold text-lg text-zinc-100 group-hover:text-emerald-400 transition-colors">
+              Friendly Neighbour
+            </span>
+            <span className="text-[10px] text-emerald-400 font-medium tracking-wide uppercase">Community Sports</span>
+          </div>
+        </Link>
+      </div>
+
       <Card>
         <CardHeader
           title="Join Friendly Neighbour"

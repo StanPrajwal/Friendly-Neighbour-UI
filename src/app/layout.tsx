@@ -18,6 +18,11 @@ export const metadata: Metadata = {
   title: "Friendly Neighbour — Neighborhood Sports Matches",
   description: "Find and organize local Cricket and Football matches, form squads, and track real-time scores with your community.",
   manifest: "/manifest.json",
+  icons: {
+    icon: "/favicon.png",
+    shortcut: "/favicon.png",
+    apple: "/icon-192.png",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
