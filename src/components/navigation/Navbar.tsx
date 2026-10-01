@@ -18,6 +18,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { Badge } from "@/components/ui/Badge";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { BetaFeedbackModal } from "@/components/feedback/BetaFeedbackModal";
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
@@ -75,7 +76,8 @@ export const Navbar: React.FC = () => {
           </nav>
 
           {/* Auth Actions (Desktop) */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <BetaFeedbackModal />
             {user ? (
               <div className="flex items-center gap-2 sm:gap-3">
                 <NotificationBell />

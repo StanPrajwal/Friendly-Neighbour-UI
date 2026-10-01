@@ -594,3 +594,21 @@ export interface TeamPerformanceStats {
   draws: number;
 }
 
+// --- Beta Feedback Types ---
+export interface FeedbackCreate {
+  category: string;
+  title: string;
+  message: string;
+  contact_email?: string | null;
+}
+
+export interface FeedbackResponse {
+  id: string;
+  user_id?: string | null;
+  category: string;
+  title: string;
+  message: string;
+  contact_email?: string | null;
+  created_at: string;
+}
+

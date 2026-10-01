@@ -593,9 +593,17 @@ class ApiClient {
     return this.request<import("@/types").TeamPerformanceStats>(`/teams/${teamId}/stats`);
   }
 
+  // --- Beta Feedback Endpoint ---
+  async submitFeedback(data: import("@/types").FeedbackCreate): Promise<import("@/types").FeedbackResponse> {
+    return this.request<import("@/types").FeedbackResponse>("/feedback", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
   // --- Health Endpoint ---
-  async getHealth(): Promise<{ status: string; database: string }> {
-    return this.request<{ status: string; database: string }>("/health");
+  async getHealth(): Promise<{ status: string }> {
+    return this.request<{ status: string }>("/health");
   }
 }
 
