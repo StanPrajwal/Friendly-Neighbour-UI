@@ -15,6 +15,10 @@ import {
   Loader2,
   Clock,
   Zap,
+  Target,
+  Activity,
+  Flame,
+  Box,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { Sport, Team, MatchType, Venue, RuleMode } from "@/types";
@@ -296,7 +300,11 @@ function CreateMatchForm() {
                         : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
                     }`}
                   >
-                    <span>{sport.slug === "cricket" ? "🏏" : "⚽"}</span>
+                    {sport.slug === "cricket" ? (
+                      <Target className="w-4 h-4 text-amber-400" />
+                    ) : (
+                      <Activity className="w-4 h-4 text-emerald-400" />
+                    )}
                     <span>{sport.name}</span>
                   </button>
                 );
@@ -397,7 +405,7 @@ function CreateMatchForm() {
                 }`}
               >
                 <span className="text-xs font-bold text-zinc-100 flex items-center gap-1.5">
-                  🏆 Standard Regulation
+                  <Trophy className="w-3.5 h-3.5 text-amber-400" /> Standard Regulation
                 </span>
                 <span className="text-[11px] text-zinc-400 leading-tight">
                   Traditional format, official squad sizes & durations.
@@ -440,7 +448,7 @@ function CreateMatchForm() {
                 }`}
               >
                 <span className="text-xs font-bold text-zinc-100 flex items-center gap-1.5">
-                  ⚡ Casual / Turf / Gully
+                  <Flame className="w-3.5 h-3.5 text-amber-400" /> Casual / Turf / Gully
                 </span>
                 <span className="text-[11px] text-zinc-400 leading-tight">
                   Shorter games, flexible players, time limits & house rules.
@@ -481,7 +489,9 @@ function CreateMatchForm() {
                               : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
                           }`}
                         >
-                          📦 Box 5v5 (6 Ov)
+                          <span className="inline-flex items-center gap-1">
+                            <Box className="w-3 h-3 text-amber-400" /> Box 5v5 (6 Ov)
+                          </span>
                         </button>
                         <button
                           type="button"
@@ -506,7 +516,9 @@ function CreateMatchForm() {
                               : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
                           }`}
                         >
-                          🏏 Gully 4v4 (4 Ov)
+                          <span className="inline-flex items-center gap-1">
+                            <Target className="w-3 h-3 text-amber-400" /> Gully 4v4 (4 Ov)
+                          </span>
                         </button>
                         <button
                           type="button"
@@ -530,7 +542,9 @@ function CreateMatchForm() {
                               : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
                           }`}
                         >
-                          ⚡ Turf 6v6 (8 Ov)
+                          <span className="inline-flex items-center gap-1">
+                            <Flame className="w-3 h-3 text-amber-400" /> Turf 6v6 (8 Ov)
+                          </span>
                         </button>
                       </>
                     ) : (
@@ -555,7 +569,9 @@ function CreateMatchForm() {
                               : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
                           }`}
                         >
-                          ⚽ 5v5 Turf (30m)
+                          <span className="inline-flex items-center gap-1">
+                            <Activity className="w-3 h-3 text-emerald-400" /> 5v5 Turf (30m)
+                          </span>
                         </button>
                         <button
                           type="button"
@@ -576,7 +592,9 @@ function CreateMatchForm() {
                               : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
                           }`}
                         >
-                          ⚡ 3v3 Sprint (20m)
+                          <span className="inline-flex items-center gap-1">
+                            <Flame className="w-3 h-3 text-amber-400" /> 3v3 Sprint (20m)
+                          </span>
                         </button>
                         <button
                           type="button"
@@ -598,7 +616,9 @@ function CreateMatchForm() {
                               : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
                           }`}
                         >
-                          🏃 7v7 Game (45m)
+                          <span className="inline-flex items-center gap-1">
+                            <Activity className="w-3 h-3 text-emerald-400" /> 7v7 Game (45m)
+                          </span>
                         </button>
                       </>
                     )}
@@ -757,7 +777,7 @@ function CreateMatchForm() {
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-600/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-600/30 transition-colors"
               >
                 <Compass className="w-3.5 h-3.5" />
-                🗺️ Select Ground from Map
+                Select Ground from Map
               </button>
             </div>
 

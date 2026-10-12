@@ -17,6 +17,10 @@ import {
   Loader2,
   ShieldCheck,
   AlertCircle,
+  Target,
+  Activity,
+  Lightbulb,
+  Check,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { Venue } from "@/types";
@@ -267,7 +271,7 @@ export default function VenuesDiscoveryPage() {
           >
             {CITIES.map((c) => (
               <option key={c} value={c}>
-                📍 {c}
+                {c}
               </option>
             ))}
           </select>
@@ -284,7 +288,17 @@ export default function VenuesDiscoveryPage() {
                     : "text-gray-500 hover:text-gray-900"
                 }`}
               >
-                {sport === "Cricket" ? "🏏 Cricket" : sport === "Football" ? "⚽ Football" : "All Sports"}
+                {sport === "Cricket" ? (
+                  <span className="inline-flex items-center gap-1">
+                    <Target className="w-3 h-3 text-amber-500" /> Cricket
+                  </span>
+                ) : sport === "Football" ? (
+                  <span className="inline-flex items-center gap-1">
+                    <Activity className="w-3 h-3 text-emerald-500" /> Football
+                  </span>
+                ) : (
+                  "All Sports"
+                )}
               </button>
             ))}
           </div>
@@ -309,8 +323,8 @@ export default function VenuesDiscoveryPage() {
 
             {/* Map Legend & Count Badge */}
             <div className="absolute top-6 right-6 z-10 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-gray-200 dark:border-gray-800 text-[11px] font-medium shadow-md flex items-center gap-3">
-              <span className="flex items-center gap-1 text-emerald-600">🏏 Cricket</span>
-              <span className="flex items-center gap-1 text-blue-600">⚽ Football</span>
+              <span className="flex items-center gap-1 text-amber-500"><Target className="w-3 h-3" /> Cricket</span>
+              <span className="flex items-center gap-1 text-emerald-500"><Activity className="w-3 h-3" /> Football</span>
               <span className="text-gray-400">|</span>
               <span className="text-gray-700 dark:text-gray-300">
                 {venues.length} {venues.length === 1 ? "ground" : "grounds"}
@@ -331,8 +345,8 @@ export default function VenuesDiscoveryPage() {
                       </span>
                     )}
                     {selectedVenue.distance_km !== undefined && selectedVenue.distance_km !== null && (
-                      <span className="text-[10px] font-semibold bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-400 px-2 py-0.5 rounded-full">
-                        📍 {selectedVenue.distance_km} km away
+                      <span className="text-[10px] font-semibold bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-400 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                        <MapPin className="w-3 h-3" /> {selectedVenue.distance_km} km away
                       </span>
                     )}
                   </div>
@@ -363,9 +377,19 @@ export default function VenuesDiscoveryPage() {
                   {selectedVenue.supported_sports.map((s) => (
                     <span
                       key={s}
-                      className="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200"
+                      className="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 inline-flex items-center gap-1"
                     >
-                      {s === "Cricket" ? "🏏 Cricket" : s === "Football" ? "⚽ Football" : s}
+                      {s === "Cricket" ? (
+                        <>
+                          <Target className="w-3 h-3 text-amber-500" /> Cricket
+                        </>
+                      ) : s === "Football" ? (
+                        <>
+                          <Activity className="w-3 h-3 text-emerald-500" /> Football
+                        </>
+                      ) : (
+                        s
+                      )}
                     </span>
                   ))}
 
@@ -375,9 +399,9 @@ export default function VenuesDiscoveryPage() {
                       {selectedVenue.amenities.map((a) => (
                         <span
                           key={a}
-                          className="px-2 py-0.5 text-[10px] font-medium rounded-md bg-gray-50 dark:bg-gray-800/80 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium rounded-md bg-gray-50 dark:bg-gray-800/80 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700"
                         >
-                          ✓ {a}
+                          <Check className="w-2.5 h-2.5 text-emerald-400" /> {a}
                         </span>
                       ))}
                     </>
@@ -491,9 +515,19 @@ export default function VenuesDiscoveryPage() {
                         {venue.supported_sports.map((s) => (
                           <span
                             key={s}
-                            className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 px-1.5 py-0.5 rounded-md font-medium"
+                            className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 px-1.5 py-0.5 rounded-md font-medium inline-flex items-center gap-1"
                           >
-                            {s === "Cricket" ? "🏏 Cricket" : s === "Football" ? "⚽ Football" : s}
+                            {s === "Cricket" ? (
+                              <>
+                                <Target className="w-2.5 h-2.5 text-amber-500" /> Cricket
+                              </>
+                            ) : s === "Football" ? (
+                              <>
+                                <Activity className="w-2.5 h-2.5 text-emerald-500" /> Football
+                              </>
+                            ) : (
+                              s
+                            )}
                           </span>
                         ))}
                       </div>
@@ -599,13 +633,21 @@ export default function VenuesDiscoveryPage() {
                               setCustomForm({ ...customForm, supported_sports: updated });
                             }
                           }}
-                          className={`px-2.5 py-1 text-xs rounded-lg font-medium border ${
+                          className={`px-2.5 py-1 text-xs rounded-lg font-medium border inline-flex items-center gap-1.5 ${
                             checked
                               ? "bg-emerald-50 border-emerald-500 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
                               : "border-gray-200 dark:border-gray-700 text-gray-500"
                           }`}
                         >
-                          {sport === "Cricket" ? "🏏 Cricket" : "⚽ Football"}
+                          {sport === "Cricket" ? (
+                            <>
+                              <Target className="w-3 h-3 text-amber-500" /> Cricket
+                            </>
+                          ) : (
+                            <>
+                              <Activity className="w-3 h-3 text-emerald-500" /> Football
+                            </>
+                          )}
                         </button>
                       );
                     })}
@@ -645,8 +687,9 @@ export default function VenuesDiscoveryPage() {
                     className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700"
                   />
                 </div>
-                <p className="col-span-2 text-[10px] text-gray-400">
-                  💡 Tip: You can click anywhere on the background map to automatically capture exact coordinates!
+                <p className="col-span-2 text-[10px] text-gray-400 flex items-center gap-1">
+                  <Lightbulb className="w-3 h-3 text-amber-400 shrink-0" />
+                  Tip: You can click anywhere on the background map to automatically capture exact coordinates!
                 </p>
               </div>
 
@@ -668,13 +711,17 @@ export default function VenuesDiscoveryPage() {
                               : [...customForm.amenities, item];
                             setCustomForm({ ...customForm, amenities: updated });
                           }}
-                          className={`px-2 py-0.5 text-[11px] rounded-md border ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] rounded-md border ${
                             active
                               ? "bg-blue-50 border-blue-500 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
                               : "border-gray-200 dark:border-gray-700 text-gray-400"
                           }`}
                         >
-                          {active ? "✓ " : "+ "}
+                          {active ? (
+                            <Check className="w-3 h-3" />
+                          ) : (
+                            <Plus className="w-3 h-3" />
+                          )}
                           {item}
                         </button>
                       );

@@ -18,6 +18,7 @@ import {
   History,
   TrendingUp,
   ArrowRight,
+  Target,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/api";
@@ -440,7 +441,13 @@ export default function ProfilePage() {
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <span className="text-2xl">{isCricket ? "🏏" : "⚽"}</span>
+                        <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center shrink-0">
+                          {isCricket ? (
+                            <Target className="w-4 h-4 text-amber-400" />
+                          ) : (
+                            <Activity className="w-4 h-4 text-emerald-400" />
+                          )}
+                        </div>
                         <div>
                           <h4 className="font-semibold text-zinc-200 text-sm">{sport.name}</h4>
                           <p className="text-xs text-zinc-400">{sport.description}</p>
@@ -525,7 +532,7 @@ export default function ProfilePage() {
               {/* Cricket Stats Card */}
               <Card>
                 <CardHeader
-                  title="🏏 Cricket Career Statistics"
+                  title="Cricket Career Statistics"
                   description="Aggregated performance figures across all completed friendly cricket matches."
                 />
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -580,7 +587,7 @@ export default function ProfilePage() {
               {/* Football Stats Card */}
               <Card>
                 <CardHeader
-                  title="⚽ Football Career Statistics"
+                  title="Football Career Statistics"
                   description="Aggregated match records across all completed football fixtures."
                 />
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -661,7 +668,11 @@ export default function ProfilePage() {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className="text-base">{isCricket ? "🏏" : "⚽"}</span>
+                          {isCricket ? (
+                            <Target className="w-4 h-4 text-amber-400" />
+                          ) : (
+                            <Activity className="w-4 h-4 text-emerald-400" />
+                          )}
                           <span className="font-bold text-sm text-zinc-100">{m.title}</span>
                           <Badge variant={isCancelled ? "neutral" : "football"}>
                             {m.status}

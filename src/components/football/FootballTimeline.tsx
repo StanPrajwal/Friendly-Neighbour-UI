@@ -9,6 +9,9 @@ import {
   Clock,
   Flag,
   RotateCcw,
+  Target,
+  CheckCircle2,
+  XCircle,
 } from "lucide-react";
 
 interface FootballTimelineProps {
@@ -21,9 +24,9 @@ export function FootballTimeline({ score }: FootballTimelineProps) {
   const renderEventIcon = (event: FootballEvent) => {
     switch (event.event_type) {
       case "GOAL":
-        return <span className="text-sm">⚽</span>;
+        return <Target className="w-4 h-4 text-emerald-400" />;
       case "OWN_GOAL":
-        return <span className="text-sm">🥅</span>;
+        return <ArrowRightLeft className="w-4 h-4 text-amber-400" />;
       case "YELLOW_CARD":
         return (
           <div className="w-3.5 h-4.5 bg-amber-400 rounded-xs border border-amber-500 shadow-xs inline-block" />
@@ -36,9 +39,13 @@ export function FootballTimeline({ score }: FootballTimelineProps) {
         return <ArrowRightLeft className="w-4 h-4 text-emerald-400" />;
       case "PENALTY_SHOOTOUT_KICK":
         return event.shootout_scored ? (
-          <span className="text-xs font-bold text-emerald-400">✅ PK Goal</span>
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-400">
+            <CheckCircle2 className="w-3.5 h-3.5" /> PK Goal
+          </span>
         ) : (
-          <span className="text-xs font-bold text-rose-400">❌ Missed PK</span>
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-400">
+            <XCircle className="w-3.5 h-3.5" /> Missed PK
+          </span>
         );
       case "PERIOD_TRANSITION":
         return <Clock className="w-3.5 h-3.5 text-blue-400" />;

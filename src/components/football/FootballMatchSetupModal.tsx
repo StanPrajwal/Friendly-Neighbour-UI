@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { FootballMatchConfigCreate, FootballLiveScore } from "@/types";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/Button";
-import { Settings, AlertCircle } from "lucide-react";
+import { Settings, AlertCircle, Activity, X } from "lucide-react";
 
 interface FootballMatchSetupModalProps {
   matchId: string;
@@ -70,7 +70,7 @@ export function FootballMatchSetupModal({
         <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-sm">
-              ⚽
+              <Activity className="w-4 h-4 text-emerald-400" />
             </div>
             <div>
               <h3 className="text-base font-bold text-zinc-100">Football Match Setup</h3>
@@ -84,7 +84,7 @@ export function FootballMatchSetupModal({
             onClick={onClose}
             className="text-zinc-400 hover:text-white text-sm"
           >
-            ✕
+            <X className="w-4 h-4" />
           </button>
         </div>
 

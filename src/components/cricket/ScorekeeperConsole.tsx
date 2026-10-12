@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { CricketBallEventCreate, CricketLiveScore, DismissalType, ExtrasType, User } from "@/types";
 import { api } from "@/lib/api";
-import { RotateCcw, AlertTriangle, X, Loader2, Check } from "lucide-react";
+import { RotateCcw, AlertTriangle, X, Loader2, Check, Sliders, XCircle, Target } from "lucide-react";
 
 interface ScorekeeperConsoleProps {
   matchId: string;
@@ -99,7 +99,7 @@ export function ScorekeeperConsole({
     <div className="rounded-3xl bg-zinc-950 border border-emerald-900/60 p-5 space-y-4 shadow-2xl relative">
       <div className="flex items-center justify-between">
         <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-          <span>🎮</span> Scorekeeper Control Pad
+          <Sliders className="w-3.5 h-3.5" /> Scorekeeper Control Pad
         </h4>
         <button
           type="button"
@@ -187,9 +187,9 @@ export function ScorekeeperConsole({
             setDismissedId(liveScore.striker?.user_id || "");
             setIsWicketModalOpen(true);
           }}
-          className="col-span-2 sm:col-span-1 py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-lg shadow-rose-950/50"
+          className="col-span-2 sm:col-span-1 py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-lg shadow-rose-950/50 inline-flex items-center justify-center gap-1.5"
         >
-          🔴 WICKET
+          <XCircle className="w-3.5 h-3.5" /> WICKET
         </button>
       </div>
 
@@ -199,7 +199,7 @@ export function ScorekeeperConsole({
           <div className="bg-zinc-950 border border-zinc-800 rounded-3xl max-w-md w-full p-6 shadow-2xl relative space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-rose-400 flex items-center gap-2">
-                <span>🔴</span> Record Wicket Dismissal
+                <XCircle className="w-4 h-4 text-rose-500" /> Record Wicket Dismissal
               </h3>
               <button
                 type="button"
@@ -306,7 +306,7 @@ export function ScorekeeperConsole({
           <div className="bg-zinc-950 border border-zinc-800 rounded-3xl max-w-md w-full p-6 shadow-2xl relative space-y-4">
             <div>
               <h3 className="text-base font-bold text-zinc-100 flex items-center gap-2">
-                <span>🎯</span> Over Completed ({liveScore.overs_completed} ov)
+                <Target className="w-4 h-4 text-emerald-400" /> Over Completed ({liveScore.overs_completed} ov)
               </h3>
               <p className="text-xs text-zinc-400 mt-1">
                 Strike has rotated ends. Select the bowler for the next over.

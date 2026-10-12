@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Trophy, MapPin, Radio, ShieldCheck, Users, ArrowRight, Activity } from "lucide-react";
+import { Trophy, MapPin, Radio, ShieldCheck, Users, ArrowRight, Activity, Target } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -86,8 +86,8 @@ export default function HomePage() {
           <Card className="hover:border-zinc-700 transition-colors">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-2xl">
-                  🏏
+                <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+                  <Target className="w-6 h-6 text-amber-400" />
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-zinc-100">Cricket</h3>
@@ -106,8 +106,8 @@ export default function HomePage() {
           <Card className="hover:border-zinc-700 transition-colors">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-2xl">
-                  ⚽
+                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+                  <Activity className="w-6 h-6 text-emerald-400" />
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-zinc-100">Football</h3>

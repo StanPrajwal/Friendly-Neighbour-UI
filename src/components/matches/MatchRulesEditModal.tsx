@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Match, RuleMode, MatchRulesUpdate } from "@/types";
 import { api } from "@/lib/api";
-import { X, Sliders, Clock, AlertCircle, Loader2 } from "lucide-react";
+import { X, Sliders, Clock, AlertCircle, Loader2, Trophy, Flame } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
@@ -131,7 +131,9 @@ export function MatchRulesEditModal({
                     : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
                 }`}
               >
-                <span className="text-xs font-bold text-zinc-100">🏆 Standard</span>
+                <span className="text-xs font-bold text-zinc-100 inline-flex items-center gap-1.5">
+                  <Trophy className="w-3.5 h-3.5 text-amber-400" /> Standard
+                </span>
                 <span className="text-[11px] text-zinc-400">Official regulation format</span>
               </button>
 
@@ -169,7 +171,9 @@ export function MatchRulesEditModal({
                     : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
                 }`}
               >
-                <span className="text-xs font-bold text-zinc-100">⚡ Casual / Turf</span>
+                <span className="text-xs font-bold text-zinc-100 inline-flex items-center gap-1.5">
+                  <Flame className="w-3.5 h-3.5 text-amber-400" /> Casual / Turf
+                </span>
                 <span className="text-[11px] text-zinc-400">Flexible squad & house rules</span>
               </button>
             </div>

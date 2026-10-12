@@ -5,18 +5,18 @@ import L from "leaflet";
 import { InteractiveMapProps, MapCoordinate, MapMarker } from "./types";
 
 function createMarkerIcon(marker: MapMarker, isSelected: boolean): L.DivIcon {
-  let iconHtml = "🏟️";
+  let iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`;
   let bgClass = "bg-emerald-600";
   let borderClass = "border-white";
 
   if (marker.category === "cricket") {
-    iconHtml = "🏏";
+    iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`;
     bgClass = "bg-emerald-600";
   } else if (marker.category === "football") {
-    iconHtml = "⚽";
+    iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.48 12H2"/></svg>`;
     bgClass = "bg-blue-600";
   } else if (marker.category === "custom") {
-    iconHtml = "📍";
+    iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>`;
     bgClass = "bg-amber-600";
   } else if (marker.category === "user") {
     return L.divIcon({
@@ -41,7 +41,7 @@ function createMarkerIcon(marker: MapMarker, isSelected: boolean): L.DivIcon {
     className: "venue-custom-marker",
     html: `
       <div class="flex items-center justify-center w-8 h-8 rounded-full ${bgClass} ${borderClass} border-2 shadow-lg transition-transform duration-200 cursor-pointer text-sm">
-        <span>${iconHtml}</span>
+        ${iconSvg}
       </div>
     `,
     iconSize: [32, 32],

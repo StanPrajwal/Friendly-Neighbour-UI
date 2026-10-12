@@ -24,6 +24,10 @@ import {
   ShieldCheck,
   Play,
   Sliders,
+  Target,
+  Activity,
+  Flame,
+  Check,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { Match, MatchParticipant, Team, CricketLiveScore } from "@/types";
@@ -250,8 +254,12 @@ export default function MatchDetailsPage({
       <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="flex items-start gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-3xl shrink-0">
-              {isCricket ? "🏏" : "⚽"}
+            <div className="w-16 h-16 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center shrink-0">
+              {isCricket ? (
+                <Target className="w-8 h-8 text-amber-400" />
+              ) : (
+                <Activity className="w-8 h-8 text-emerald-400" />
+              )}
             </div>
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -259,8 +267,16 @@ export default function MatchDetailsPage({
                 <Badge variant={isCricket ? "cricket" : "football"}>
                   {match.match_format}
                 </Badge>
-                <Badge variant={match.rule_mode === "CASUAL" ? "cricket" : "neutral"}>
-                  {match.rule_mode === "CASUAL" ? "⚡ Casual Rules" : "🏆 Standard"}
+                <Badge variant={match.rule_mode === "CASUAL" ? "cricket" : "neutral"} className="inline-flex items-center gap-1">
+                  {match.rule_mode === "CASUAL" ? (
+                    <>
+                      <Flame className="w-3 h-3 text-amber-400" /> Casual Rules
+                    </>
+                  ) : (
+                    <>
+                      <Trophy className="w-3 h-3 text-amber-400" /> Standard
+                    </>
+                  )}
                 </Badge>
                 <Badge
                   variant={
@@ -482,8 +498,8 @@ export default function MatchDetailsPage({
             </>
           ) : (
             <Card className="p-6 text-center space-y-3 bg-zinc-900/60 border border-zinc-800">
-              <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto text-xl">
-                🏏
+              <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto">
+                <Target className="w-6 h-6 text-emerald-400" />
               </div>
               <h3 className="text-base font-bold text-zinc-100">Live Cricket Scoring</h3>
               <p className="text-xs text-zinc-400 max-w-md mx-auto">
@@ -535,7 +551,7 @@ export default function MatchDetailsPage({
           ) : (
             <Card className="p-6 text-center space-y-3 bg-zinc-900/60 border border-zinc-800">
               <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto text-xl">
-                ⚽
+                <Activity className="w-6 h-6 text-emerald-400" />
               </div>
               <h3 className="text-base font-bold text-zinc-100">Live Football Scoring</h3>
               <p className="text-xs text-zinc-400 max-w-md mx-auto">
@@ -589,9 +605,9 @@ export default function MatchDetailsPage({
                   {match.venue.amenities.map((a) => (
                     <span
                       key={a}
-                      className="px-2 py-0.5 text-[10px] rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300"
                     >
-                      ✓ {a}
+                      <Check className="w-2.5 h-2.5 text-emerald-400" /> {a}
                     </span>
                   ))}
                 </div>

@@ -9,12 +9,12 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
 const FEEDBACK_CATEGORIES = [
-  { value: "BUG", label: "🐛 Bug or Crash Report" },
-  { value: "SCOREBOARD", label: "🏏 Live Scoreboard Issue" },
-  { value: "MATCH_ISSUE", label: "👥 Match or Lineup Issue" },
-  { value: "VENUE", label: "📍 Venue / Map Discovery Issue" },
-  { value: "SUGGESTION", label: "💡 Feature Idea / Suggestion" },
-  { value: "OTHER", label: "💬 General Beta Feedback" },
+  { value: "BUG", label: "Bug or Crash Report" },
+  { value: "SCOREBOARD", label: "Live Scoreboard Issue" },
+  { value: "MATCH_ISSUE", label: "Match or Lineup Issue" },
+  { value: "VENUE", label: "Venue / Map Discovery Issue" },
+  { value: "SUGGESTION", label: "Feature Idea / Suggestion" },
+  { value: "OTHER", label: "General Beta Feedback" },
 ];
 
 export function BetaFeedbackModal() {

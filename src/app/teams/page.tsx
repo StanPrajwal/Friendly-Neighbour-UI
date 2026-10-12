@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Users, Plus, Search, MapPin, Filter, Shield, ArrowRight } from "lucide-react";
+import { Users, Plus, Search, MapPin, Filter, Shield, ArrowRight, Target, Activity } from "lucide-react";
 import { api } from "@/lib/api";
 import { Team, Sport } from "@/types";
 import { useAuth } from "@/context/AuthContext";
@@ -114,7 +114,11 @@ export default function TeamsPage() {
                     : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
                 }`}
               >
-                <span>{s.slug === "cricket" ? "🏏" : "⚽"}</span>
+                {s.slug === "cricket" ? (
+                  <Target className="w-3.5 h-3.5 text-amber-400" />
+                ) : (
+                  <Activity className="w-3.5 h-3.5 text-emerald-400" />
+                )}
                 {s.name}
               </button>
             ))}
@@ -180,8 +184,12 @@ export default function TeamsPage() {
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-2xl group-hover:scale-105 transition-transform">
-                        {isCricket ? "🏏" : "⚽"}
+                      <div className="w-12 h-12 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center group-hover:scale-105 transition-transform">
+                        {isCricket ? (
+                          <Target className="w-6 h-6 text-amber-400" />
+                        ) : (
+                          <Activity className="w-6 h-6 text-emerald-400" />
+                        )}
                       </div>
                       <div>
                         <h3 className="font-bold text-zinc-100 text-base leading-tight group-hover:text-emerald-400 transition-colors">

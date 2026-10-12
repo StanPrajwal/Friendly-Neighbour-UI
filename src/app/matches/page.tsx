@@ -12,6 +12,9 @@ import {
   Clock,
   ArrowRight,
   Filter,
+  Target,
+  Activity,
+  Flame,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { Match, Sport } from "@/types";
@@ -128,7 +131,11 @@ export default function MatchesPage() {
                     : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
                 }`}
               >
-                <span>{s.slug === "cricket" ? "🏏" : "⚽"}</span>
+                {s.slug === "cricket" ? (
+                  <Target className="w-3.5 h-3.5 text-amber-400" />
+                ) : (
+                  <Activity className="w-3.5 h-3.5 text-emerald-400" />
+                )}
                 {s.name}
               </button>
             ))}
@@ -204,18 +211,18 @@ export default function MatchesPage() {
                   : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
               }`}
             >
-              ⚡ Casual / Turf
+              <Flame className="w-3.5 h-3.5 text-amber-400" /> Casual / Turf
             </button>
             <button
               type="button"
               onClick={() => setSelectedRuleMode("STANDARD")}
-              className={`px-3 py-1 rounded-xl text-xs font-medium border transition-all ${
+              className={`px-3 py-1 rounded-xl text-xs font-medium border transition-all inline-flex items-center gap-1.5 ${
                 selectedRuleMode === "STANDARD"
                   ? "bg-zinc-800 border-zinc-600 text-zinc-200"
                   : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
               }`}
             >
-              🏆 Standard
+              <Trophy className="w-3 h-3 text-amber-400" /> Standard
             </button>
           </div>
 
@@ -282,8 +289,12 @@ export default function MatchesPage() {
                 <div className="space-y-3.5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-2xl group-hover:scale-105 transition-transform">
-                        {isCricket ? "🏏" : "⚽"}
+                      <div className="w-12 h-12 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center group-hover:scale-105 transition-transform">
+                        {isCricket ? (
+                          <Target className="w-6 h-6 text-amber-400" />
+                        ) : (
+                          <Activity className="w-6 h-6 text-emerald-400" />
+                        )}
                       </div>
                       <div>
                         <h3 className="font-bold text-zinc-100 text-base leading-tight group-hover:text-emerald-400 transition-colors line-clamp-1">
@@ -294,7 +305,13 @@ export default function MatchesPage() {
                             {m.match_format}
                           </Badge>
                           <Badge variant={m.rule_mode === "CASUAL" ? "cricket" : "neutral"}>
-                            {m.rule_mode === "CASUAL" ? "⚡ Casual" : "Standard"}
+                            {m.rule_mode === "CASUAL" ? (
+                              <span className="inline-flex items-center gap-1">
+                                <Flame className="w-3 h-3 text-amber-400" /> Casual
+                              </span>
+                            ) : (
+                              "Standard"
+                            )}
                           </Badge>
                           <Badge
                             variant={

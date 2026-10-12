@@ -22,6 +22,8 @@ import {
   History,
   Trophy,
   ArrowRight,
+  Target,
+  Activity,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import {
@@ -233,8 +235,12 @@ export default function TeamDetailsPage({
       <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-600/30 to-teal-500/20 border border-emerald-500/30 flex items-center justify-center text-3xl">
-              {isCricket ? "🏏" : "⚽"}
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-600/30 to-teal-500/20 border border-emerald-500/30 flex items-center justify-center">
+              {isCricket ? (
+                <Target className="w-8 h-8 text-amber-400" />
+              ) : (
+                <Activity className="w-8 h-8 text-emerald-400" />
+              )}
             </div>
             <div>
               <div className="flex items-center gap-2.5">
@@ -458,7 +464,7 @@ export default function TeamDetailsPage({
           {teamStats && (
             <Card>
               <CardHeader
-                title="🏆 Team Performance Overview"
+                title="Team Performance Overview"
                 description="Aggregated match records from officially recorded, completed fixtures."
               />
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

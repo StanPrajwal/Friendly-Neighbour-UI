@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { CricketMatchConfigCreate, CricketLiveScore, TossDecision, User } from "@/types";
 import { api } from "@/lib/api";
-import { X, Play, Loader2, Trophy } from "lucide-react";
+import { X, Play, Loader2, Trophy, Zap, Target } from "lucide-react";
 
 interface CricketMatchSetupModalProps {
   matchId: string;
@@ -191,7 +191,17 @@ export function CricketMatchSetupModal({
                       : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
                   }`}
                 >
-                  {dec === "BAT" ? "🏏 Bat First" : "🎯 Bowl First"}
+                  <span className="inline-flex items-center gap-1.5 justify-center">
+                    {dec === "BAT" ? (
+                      <>
+                        <Zap className="w-3.5 h-3.5" /> Bat First
+                      </>
+                    ) : (
+                      <>
+                        <Target className="w-3.5 h-3.5" /> Bowl First
+                      </>
+                    )}
+                  </span>
                 </button>
               ))}
             </div>

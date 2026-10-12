@@ -20,6 +20,8 @@ import {
   XCircle,
   AlertCircle,
   Sliders,
+  Target,
+  X,
 } from "lucide-react";
 
 interface FootballScorekeeperConsoleProps {
@@ -245,7 +247,7 @@ export function FootballScorekeeperConsole({
             disabled={submitting}
             className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 text-sm flex items-center justify-center gap-1.5 rounded-2xl shadow-md"
           >
-            <span>⚽</span> Goal
+            <Target className="w-4 h-4" /> Goal
           </Button>
 
           {/* Own Goal */}
@@ -255,7 +257,7 @@ export function FootballScorekeeperConsole({
             disabled={submitting}
             className="bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 text-sm flex items-center justify-center gap-1.5 rounded-2xl shadow-md"
           >
-            <span>🥅</span> Own Goal
+            <ArrowRightLeft className="w-4 h-4" /> Own Goal
           </Button>
 
           {/* Cards */}
@@ -363,14 +365,14 @@ export function FootballScorekeeperConsole({
         <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold text-zinc-100 uppercase tracking-wider flex items-center gap-1.5">
-              <span>⚽</span> Record Goal
+              <Target className="w-4 h-4 text-emerald-400" /> Record Goal
             </h4>
             <button
               type="button"
               onClick={() => setActiveModal(null)}
               className="text-xs text-zinc-400 hover:text-white"
             >
-              ✕ Cancel
+              <span className="flex items-center gap-1"><X className="w-3.5 h-3.5" /> Cancel</span>
             </button>
           </div>
 
@@ -456,14 +458,14 @@ export function FootballScorekeeperConsole({
         <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold text-zinc-100 uppercase tracking-wider flex items-center gap-1.5">
-              <span>🥅</span> Record Own Goal
+              <ArrowRightLeft className="w-3.5 h-3.5 text-amber-400" /> Record Own Goal
             </h4>
             <button
               type="button"
               onClick={() => setActiveModal(null)}
               className="text-xs text-zinc-400 hover:text-white"
             >
-              ✕ Cancel
+              <span className="flex items-center gap-1"><X className="w-3.5 h-3.5" /> Cancel</span>
             </button>
           </div>
 
@@ -537,14 +539,14 @@ export function FootballScorekeeperConsole({
         <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold text-zinc-100 uppercase tracking-wider flex items-center gap-1.5">
-              <span>🟨 🟥</span> Issue Card
+              <Square className="w-3.5 h-3.5 text-amber-400 fill-amber-400" /> Issue Card
             </h4>
             <button
               type="button"
               onClick={() => setActiveModal(null)}
               className="text-xs text-zinc-400 hover:text-white"
             >
-              ✕ Cancel
+              <span className="flex items-center gap-1"><X className="w-3.5 h-3.5" /> Cancel</span>
             </button>
           </div>
 
@@ -629,7 +631,7 @@ export function FootballScorekeeperConsole({
               onClick={() => setActiveModal(null)}
               className="text-xs text-zinc-400 hover:text-white"
             >
-              ✕ Cancel
+              <span className="flex items-center gap-1"><X className="w-3.5 h-3.5" /> Cancel</span>
             </button>
           </div>
 
@@ -730,7 +732,7 @@ export function FootballScorekeeperConsole({
               onClick={() => setActiveModal(null)}
               className="text-xs text-zinc-400 hover:text-white"
             >
-              ✕ Cancel
+              <span className="flex items-center gap-1"><X className="w-3.5 h-3.5" /> Cancel</span>
             </button>
           </div>
 

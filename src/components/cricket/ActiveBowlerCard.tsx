@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Target } from "lucide-react";
 import { CricketLiveBowler } from "@/types";
 
 interface ActiveBowlerCardProps {
@@ -20,7 +21,7 @@ export function ActiveBowlerCard({ bowler }: ActiveBowlerCardProps) {
     <div className="rounded-2xl bg-zinc-950 border border-zinc-800 p-4 space-y-2.5">
       <div className="flex items-center justify-between">
         <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-          <span>🎯</span> Current Bowler
+          <Target className="w-3.5 h-3.5 text-emerald-400" /> Current Bowler
         </h4>
         <span className="text-xs font-bold text-zinc-200">{bowler.name}</span>
       </div>

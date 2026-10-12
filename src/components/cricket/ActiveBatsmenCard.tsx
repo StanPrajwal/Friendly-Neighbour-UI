@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Users } from "lucide-react";
 import { CricketLiveBatsman } from "@/types";
 
 interface ActiveBatsmenCardProps {
@@ -46,7 +47,7 @@ export function ActiveBatsmenCard({ striker, nonStriker }: ActiveBatsmenCardProp
     <div className="rounded-2xl bg-zinc-950 border border-zinc-800 p-4 space-y-2.5">
       <div className="flex items-center justify-between">
         <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-          <span>🏏</span> Current Batsmen
+          <Users className="w-3.5 h-3.5 text-emerald-400" /> Current Batsmen
         </h4>
         <span className="text-[10px] text-emerald-400 font-semibold">* On strike</span>
       </div>

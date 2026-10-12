@@ -138,8 +138,8 @@ export function FootballLiveHeader({ score, isConnected }: FootballLiveHeaderPro
       {/* Match Result Banner if Completed */}
       {score.final_result && (
         <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-center">
-          <p className="text-xs sm:text-sm font-bold text-amber-300">
-            🏆 {score.final_result}
+          <p className="text-xs sm:text-sm font-bold text-amber-300 inline-flex items-center justify-center gap-1.5">
+            <Trophy className="w-4 h-4 text-amber-400" /> {score.final_result}
           </p>
         </div>
       )}

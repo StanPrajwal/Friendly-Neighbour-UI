@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Shield, AlertCircle, ArrowLeft, Plus } from "lucide-react";
+import { Shield, AlertCircle, ArrowLeft, Plus, Target, Activity } from "lucide-react";
 import { api } from "@/lib/api";
 import { Sport } from "@/types";
 import { useAuth } from "@/context/AuthContext";
@@ -145,7 +145,13 @@ export default function CreateTeamPage() {
                       : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
                   }`}
                 >
-                  <span className="text-2xl">{s.slug === "cricket" ? "🏏" : "⚽"}</span>
+                  <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center shrink-0">
+                    {s.slug === "cricket" ? (
+                      <Target className="w-5 h-5 text-amber-400" />
+                    ) : (
+                      <Activity className="w-5 h-5 text-emerald-400" />
+                    )}
+                  </div>
                   <div className="text-left">
                     <div className="text-xs font-bold">{s.name}</div>
                     <span className="text-[11px] text-zinc-400">Official Format</span>
