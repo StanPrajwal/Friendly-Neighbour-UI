@@ -15,6 +15,7 @@ import {
   PlusCircle,
   Shield,
   Users,
+  Activity,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Badge } from "@/components/ui/Badge";
@@ -31,6 +32,7 @@ export const Navbar: React.FC = () => {
     { label: "Matches", href: "/matches", icon: Trophy },
     { label: "Venues", href: "/venues", icon: MapPin },
     { label: "Profile", href: "/profile", icon: UserIcon },
+    ...(user?.role === "ADMIN" ? [{ label: "Monitor", href: "/admin/monitoring", icon: Activity }] : []),
   ];
 
   const isAuthPage = pathname.startsWith("/login") || pathname.startsWith("/register");

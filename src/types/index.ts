@@ -624,3 +624,55 @@ export interface FeedbackResponse {
   created_at: string;
 }
 
+
+// --- Admin monitoring ---
+export interface MonitoringDatabaseHealth {
+  ok: boolean;
+  dialect: string;
+  latency_ms?: number | null;
+  error?: string | null;
+}
+
+export interface MonitoringLiveMatch {
+  match_id: string;
+  sport: "cricket" | "football";
+  title?: string | null;
+  status?: string | null;
+  connections: number;
+}
+
+export interface MonitoringRateLimiter {
+  name: string;
+  requests_per_minute: number;
+  hits: number;
+  last_hit_at?: string | null;
+  tracked_clients: number;
+}
+
+export interface MonitoringRecentError {
+  occurred_at: string;
+  method: string;
+  path: string;
+  status_code: number;
+  error_type: string;
+  message?: string | null;
+}
+
+export interface MonitoringSnapshot {
+  status: "ok" | "degraded";
+  environment: string;
+  generated_at: string;
+  uptime_seconds: number;
+  database: MonitoringDatabaseHealth;
+  requests: {
+    total: number;
+    by_status_class: Record<string, number>;
+    avg_latency_ms: number;
+  };
+  websockets: {
+    total_connections: number;
+    matches: MonitoringLiveMatch[];
+  };
+  rate_limits: MonitoringRateLimiter[];
+  recent_errors: MonitoringRecentError[];
+}

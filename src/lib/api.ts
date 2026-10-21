@@ -493,6 +493,11 @@ class ApiClient {
     });
   }
 
+  // --- Admin ---
+  async getMonitoringSnapshot(): Promise<import("@/types").MonitoringSnapshot> {
+    return this.request<import("@/types").MonitoringSnapshot>("/admin/monitoring");
+  }
+
   async startCricketInnings(
     matchId: string,
     data: import("@/types").CricketInningsStart
