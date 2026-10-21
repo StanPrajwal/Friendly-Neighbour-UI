@@ -37,7 +37,6 @@ export default function RegisterPage() {
         email,
         password,
         phone: phone || undefined,
-        role: "PLAYER",
       });
       router.push("/profile");
 

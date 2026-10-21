@@ -9,7 +9,7 @@ interface AuthContextType {
   profile: PlayerProfile | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (data: { email: string; password: string; full_name: string; phone?: string; role?: string }) => Promise<void>;
+  register: (data: { email: string; password: string; full_name: string; phone?: string }) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
 }
@@ -49,7 +49,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const register = async (data: { email: string; password: string; full_name: string; phone?: string; role?: string }) => {
+  const register = async (data: { email: string; password: string; full_name: string; phone?: string }) => {
     setIsLoading(true);
     try {
       await api.register(data);
