@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { CricketBallEventCreate, CricketLiveScore, DismissalType, ExtrasType, User } from "@/types";
+import { CricketBallEventCreate, CricketLiveScore, DismissalType, User } from "@/types";
 import { api } from "@/lib/api";
-import { RotateCcw, AlertTriangle, X, Loader2, Check, Sliders, XCircle, Target } from "lucide-react";
+import { RotateCcw, AlertTriangle, X, Loader2, Sliders, XCircle, Target } from "lucide-react";
 
 interface ScorekeeperConsoleProps {
   matchId: string;
@@ -27,9 +27,17 @@ export function ScorekeeperConsole({
   const [dismissedId, setDismissedId] = useState<string>("");
   const [incomingBatsmanId, setIncomingBatsmanId] = useState<string>("");
 
-  // Next Bowler Modal State
-  const [isNextBowlerModalOpen, setIsNextBowlerModalOpen] = useState(false);
+  // Next Bowler prompt: driven by the server's awaiting_next_bowler flag. "Keep current bowler"
+  // records which over the scorer skipped so the prompt stays closed until the next over ends.
   const [nextBowlerId, setNextBowlerId] = useState<string>("");
+  const [skippedBowlerPromptAtBall, setSkippedBowlerPromptAtBall] = useState<number | null>(null);
+  const isNextBowlerModalOpen =
+    liveScore.awaiting_next_bowler && skippedBowlerPromptAtBall !== liveScore.legal_balls_bowled;
+
+  // Innings break: openers and bowler for the next innings
+  const [nextStrikerId, setNextStrikerId] = useState<string>("");
+  const [nextNonStrikerId, setNextNonStrikerId] = useState<string>("");
+  const [nextInningsBowlerId, setNextInningsBowlerId] = useState<string>("");
 
   const activePlayers = participants
     .map((p) => p.user)
@@ -41,15 +49,6 @@ export function ScorekeeperConsole({
       setError(null);
       const updated = await api.recordCricketBall(matchId, params);
       onScoreUpdated(updated);
-
-      // Check if over completed (legal balls divisible by 6) and next bowler needed
-      if (
-        !updated.is_innings_completed &&
-        updated.legal_balls_bowled > 0 &&
-        updated.legal_balls_bowled % 6 === 0
-      ) {
-        setIsNextBowlerModalOpen(true);
-      }
     } catch (err: unknown) {
       const e = err as { message?: string };
       setError(e.message || "Failed to record delivery");
@@ -87,11 +86,148 @@ export function ScorekeeperConsole({
 
   const handleConfirmNextBowler = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsNextBowlerModalOpen(false);
-    // Submit an empty 0-run adjustment or update bowler
+    if (!nextBowlerId) return;
+    try {
+      setSubmitting(true);
+      setError(null);
+      const updated = await api.changeCricketBowler(matchId, nextBowlerId);
+      onScoreUpdated(updated);
+      setNextBowlerId("");
+    } catch (err: unknown) {
+      const e = err as { message?: string };
+      setError(e.message || "Failed to change bowler");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  if (liveScore.is_match_completed || liveScore.is_innings_completed) {
+  const handleStartNextInnings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (nextStrikerId === nextNonStrikerId) {
+      setError("Striker and non-striker must be different players.");
+      return;
+    }
+    try {
+      setSubmitting(true);
+      setError(null);
+      const updated = await api.startCricketInnings(matchId, {
+        striker_id: nextStrikerId,
+        non_striker_id: nextNonStrikerId,
+        bowler_id: nextInningsBowlerId,
+      });
+      onScoreUpdated(updated);
+    } catch (err: unknown) {
+      const e = err as { message?: string };
+      setError(e.message || "Failed to start next innings");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (liveScore.is_match_completed) {
+    return null;
+  }
+
+  if (liveScore.awaiting_next_innings) {
+    const selectClass =
+      "w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 text-xs focus:outline-hidden";
+    return (
+      <div className="rounded-3xl bg-zinc-950 border border-emerald-900/60 p-5 space-y-4 shadow-2xl">
+        <div>
+          <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+            <Target className="w-3.5 h-3.5" /> Innings Break
+          </h4>
+          <p className="text-xs text-zinc-400 mt-1">
+            Innings {liveScore.innings_number} ended on {liveScore.total_runs}/{liveScore.total_wickets}. The
+            chasing side needs {liveScore.total_runs + 1} to win. Choose their openers and the opening bowler.
+          </p>
+        </div>
+
+        {error && (
+          <div className="p-3 bg-red-950/60 border border-red-800 text-red-300 text-xs rounded-xl flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleStartNextInnings} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label htmlFor="next-striker" className="block text-xs font-semibold text-zinc-300 mb-1">
+              Opening Striker *
+            </label>
+            <select
+              id="next-striker"
+              required
+              value={nextStrikerId}
+              onChange={(e) => setNextStrikerId(e.target.value)}
+              className={selectClass}
+            >
+              <option value="">-- Select --</option>
+              {activePlayers.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.full_name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="next-non-striker" className="block text-xs font-semibold text-zinc-300 mb-1">
+              Opening Non-Striker *
+            </label>
+            <select
+              id="next-non-striker"
+              required
+              value={nextNonStrikerId}
+              onChange={(e) => setNextNonStrikerId(e.target.value)}
+              className={selectClass}
+            >
+              <option value="">-- Select --</option>
+              {activePlayers
+                .filter((p) => p.id !== nextStrikerId)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.full_name}
+                  </option>
+                ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="next-innings-bowler" className="block text-xs font-semibold text-zinc-300 mb-1">
+              Opening Bowler *
+            </label>
+            <select
+              id="next-innings-bowler"
+              required
+              value={nextInningsBowlerId}
+              onChange={(e) => setNextInningsBowlerId(e.target.value)}
+              className={selectClass}
+            >
+              <option value="">-- Select --</option>
+              {activePlayers
+                .filter((p) => p.id !== nextStrikerId && p.id !== nextNonStrikerId)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.full_name}
+                  </option>
+                ))}
+            </select>
+          </div>
+          <div className="sm:col-span-3 flex justify-end">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              Start Innings {liveScore.innings_number + 1}
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  if (liveScore.is_innings_completed) {
     return null;
   }
 
@@ -147,19 +283,23 @@ export function ScorekeeperConsole({
         <button
           type="button"
           disabled={submitting}
-          onClick={() => handleDelivery({ runs_off_bat: 0, extras_type: "WIDE", extras_runs: 1 })}
+          onClick={() =>
+            handleDelivery({ runs_off_bat: 0, extras_type: "WIDE", extras_runs: liveScore.wide_penalty_runs })
+          }
           className="py-2.5 px-3 rounded-xl bg-amber-950/50 border border-amber-700 text-amber-200 text-xs font-bold hover:bg-amber-900/70"
         >
-          Wide (+1)
+          Wide (+{liveScore.wide_penalty_runs})
         </button>
 
         <button
           type="button"
           disabled={submitting}
-          onClick={() => handleDelivery({ runs_off_bat: 0, extras_type: "NO_BALL", extras_runs: 1 })}
+          onClick={() =>
+            handleDelivery({ runs_off_bat: 0, extras_type: "NO_BALL", extras_runs: liveScore.no_ball_penalty_runs })
+          }
           className="py-2.5 px-3 rounded-xl bg-amber-950/50 border border-amber-700 text-amber-200 text-xs font-bold hover:bg-amber-900/70"
         >
-          No Ball (+1)
+          No Ball (+{liveScore.no_ball_penalty_runs})
         </button>
 
         <button
@@ -321,11 +461,17 @@ export function ScorekeeperConsole({
                 <select
                   value={nextBowlerId}
                   onChange={(e) => setNextBowlerId(e.target.value)}
+                  required
                   className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 text-xs focus:outline-hidden"
                 >
                   <option value="">-- Select Next Bowler --</option>
                   {activePlayers
-                    .filter((p) => p.id !== liveScore.current_bowler?.user_id)
+                    .filter(
+                      (p) =>
+                        p.id !== liveScore.current_bowler?.user_id &&
+                        p.id !== liveScore.striker?.user_id &&
+                        p.id !== liveScore.non_striker?.user_id
+                    )
                     .map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.full_name}
@@ -336,9 +482,18 @@ export function ScorekeeperConsole({
 
               <div className="flex justify-end gap-2">
                 <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                  type="button"
+                  onClick={() => setSkippedBowlerPromptAtBall(liveScore.legal_balls_bowled)}
+                  className="px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-zinc-200"
                 >
+                  Keep Current Bowler
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting || !nextBowlerId}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Start Next Over
                 </button>
               </div>

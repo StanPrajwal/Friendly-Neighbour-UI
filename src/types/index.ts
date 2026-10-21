@@ -337,6 +337,17 @@ export interface CricketLiveScore {
   is_innings_completed: boolean;
   is_match_completed: boolean;
   match_result?: string | null;
+  is_configured: boolean;
+  wide_penalty_runs: number;
+  no_ball_penalty_runs: number;
+  awaiting_next_innings: boolean;
+  awaiting_next_bowler: boolean;
+}
+
+export interface CricketInningsStart {
+  striker_id: string;
+  non_striker_id: string;
+  bowler_id: string;
 }
 
 export interface CricketBattingScorecardEntry {
@@ -487,6 +498,7 @@ export interface FootballLiveScore {
   team_b_events: FootballEvent[];
   is_match_completed: boolean;
   final_result?: string | null;
+  is_configured: boolean;
 }
 
 // --- Notifications, Match History & Career Stats Types ---

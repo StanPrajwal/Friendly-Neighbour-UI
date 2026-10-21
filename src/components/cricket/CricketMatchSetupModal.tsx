@@ -8,6 +8,8 @@ import { X, Play, Loader2, Trophy, Zap, Target } from "lucide-react";
 interface CricketMatchSetupModalProps {
   matchId: string;
   participants: { user?: User | null }[];
+  /** Host and opposing teams, when the match is between two teams */
+  teams?: { id: string; name: string }[];
   defaultOvers?: number;
   defaultWickets?: number;
   defaultWidePenalty?: number;
@@ -19,6 +21,7 @@ interface CricketMatchSetupModalProps {
 export function CricketMatchSetupModal({
   matchId,
   participants,
+  teams = [],
   defaultOvers = 20,
   defaultWickets = 10,
   defaultWidePenalty = 1,
@@ -31,6 +34,8 @@ export function CricketMatchSetupModal({
   const [widePenalty, setWidePenalty] = useState(defaultWidePenalty);
   const [reballOnWide, setReballOnWide] = useState(defaultReballOnWide);
   const [tossDecision, setTossDecision] = useState<TossDecision>("BAT");
+  const [tossWinnerId, setTossWinnerId] = useState(teams[0]?.id ?? "");
+  const hasTwoTeams = teams.length === 2;
   const [strikerId, setStrikerId] = useState("");
   const [nonStrikerId, setNonStrikerId] = useState("");
   const [bowlerId, setBowlerId] = useState("");
@@ -62,6 +67,7 @@ export function CricketMatchSetupModal({
         wickets_per_innings: Number(wickets),
         total_innings: 2,
         toss_decision: tossDecision,
+        toss_winner_team_id: hasTwoTeams ? tossWinnerId : undefined,
         opening_striker_id: strikerId,
         opening_non_striker_id: nonStrikerId,
         opening_bowler_id: bowlerId,
@@ -175,6 +181,29 @@ export function CricketMatchSetupModal({
           </div>
 
           {/* Toss */}
+          {hasTwoTeams && (
+            <div>
+              <span className="block text-xs font-semibold text-zinc-300 mb-1">Toss Won By</span>
+              <div className="grid grid-cols-2 gap-2">
+                {teams.map((team) => (
+                  <button
+                    type="button"
+                    key={team.id}
+                    aria-pressed={tossWinnerId === team.id}
+                    onClick={() => setTossWinnerId(team.id)}
+                    className={`py-2 px-2 rounded-xl text-xs font-bold border transition-colors truncate ${
+                      tossWinnerId === team.id
+                        ? "bg-emerald-950/60 border-emerald-500 text-emerald-300"
+                        : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
+                    }`}
+                  >
+                    {team.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="block text-xs font-semibold text-zinc-300 mb-1">
               Toss Decision

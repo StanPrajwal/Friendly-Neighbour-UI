@@ -438,7 +438,7 @@ export default function MatchDetailsPage({
       {/* Cricket Live Scoring Section */}
       {isCricket && (
         <div className="space-y-4">
-          {liveScore ? (
+          {liveScore?.is_configured ? (
             <>
               <LiveScoreHeader
                 score={liveScore}
@@ -483,7 +483,7 @@ export default function MatchDetailsPage({
 
                   {(isCreator || isConfirmed) &&
                     !liveScore.is_match_completed &&
-                    !liveScore.is_innings_completed && (
+                    (!liveScore.is_innings_completed || liveScore.awaiting_next_innings) && (
                       <ScorekeeperConsole
                         matchId={matchId}
                         liveScore={liveScore}
@@ -526,7 +526,7 @@ export default function MatchDetailsPage({
       {/* Football Live Scoring Section */}
       {isFootball && (
         <div className="space-y-4">
-          {footballLiveScore ? (
+          {footballLiveScore?.is_configured ? (
             <>
               <FootballLiveHeader
                 score={footballLiveScore}
@@ -812,6 +812,14 @@ export default function MatchDetailsPage({
         <CricketMatchSetupModal
           matchId={matchId}
           participants={match.participants}
+          teams={
+            match.host_team && match.opposing_team
+              ? [
+                  { id: match.host_team.id, name: match.host_team.name },
+                  { id: match.opposing_team.id, name: match.opposing_team.name },
+                ]
+              : []
+          }
           defaultOvers={match.custom_rules?.overs || 20}
           defaultWickets={match.custom_rules?.wickets || 10}
           defaultWidePenalty={match.custom_rules?.wide_penalty_runs || 1}

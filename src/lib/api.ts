@@ -89,7 +89,7 @@ class ApiClient {
   }
 
   // --- Auth Endpoints ---
-  async register(data: { email: string; password: string; full_name: string; phone?: string; role?: string }): Promise<TokenResponse> {
+  async register(data: { email: string; password: string; full_name: string; phone?: string }): Promise<TokenResponse> {
     const res = await this.request<TokenResponse>("/auth/register", {
       method: "POST",
       body: JSON.stringify(data),
@@ -490,6 +490,23 @@ class ApiClient {
     return this.request<import("@/types").CricketLiveScore>(`/matches/${matchId}/cricket/ball`, {
       method: "POST",
       body: JSON.stringify(data),
+    });
+  }
+
+  async startCricketInnings(
+    matchId: string,
+    data: import("@/types").CricketInningsStart
+  ): Promise<import("@/types").CricketLiveScore> {
+    return this.request<import("@/types").CricketLiveScore>(`/matches/${matchId}/cricket/innings`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async changeCricketBowler(matchId: string, bowlerId: string): Promise<import("@/types").CricketLiveScore> {
+    return this.request<import("@/types").CricketLiveScore>(`/matches/${matchId}/cricket/bowler`, {
+      method: "PUT",
+      body: JSON.stringify({ bowler_id: bowlerId }),
     });
   }
 
