@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { CricketBallEventCreate, CricketLiveScore, DismissalType, User } from "@/types";
+import { CricketBallEventCreate, CricketLiveScore, DismissalType, PublicUser } from "@/types";
 import { api } from "@/lib/api";
 import { RotateCcw, AlertTriangle, X, Loader2, Sliders, XCircle, Target } from "lucide-react";
 
 interface ScorekeeperConsoleProps {
   matchId: string;
   liveScore: CricketLiveScore;
-  participants: { user?: User | null }[];
+  participants: { user?: PublicUser | null }[];
   onScoreUpdated: (newScore: CricketLiveScore) => void;
 }
 
@@ -41,7 +41,7 @@ export function ScorekeeperConsole({
 
   const activePlayers = participants
     .map((p) => p.user)
-    .filter((u): u is User => Boolean(u));
+    .filter((u): u is PublicUser => Boolean(u));
 
   const handleDelivery = async (params: CricketBallEventCreate) => {
     try {

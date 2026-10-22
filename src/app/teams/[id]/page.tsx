@@ -592,7 +592,6 @@ export default function TeamDetailsPage({
                       <span className="font-semibold text-sm text-zinc-100">
                         {req.user?.full_name}
                       </span>
-                      <span className="text-xs text-zinc-400">({req.user?.email})</span>
                       <Badge
                         variant={
                           req.status === "ACCEPTED"
@@ -721,7 +720,7 @@ export default function TeamDetailsPage({
                     .filter((m) => m.user_id !== user?.id)
                     .map((m) => (
                       <option key={m.user_id} value={m.user_id}>
-                        {m.user?.full_name} ({m.user?.email})
+                        {m.user?.full_name}
                       </option>
                     ))}
                 </select>

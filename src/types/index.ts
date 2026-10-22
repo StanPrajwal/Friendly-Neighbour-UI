@@ -57,13 +57,16 @@ export interface User {
   profile?: PlayerProfile | null;
 }
 
+/** Another user as the API shows them: no email or phone number */
+export type PublicUser = Omit<User, "email" | "phone">;
+
 export interface TeamMember {
   id: string;
   team_id: string;
   user_id: string;
   role: TeamRole;
   joined_at: string;
-  user?: User | null;
+  user?: PublicUser | null;
 }
 
 export interface Team {
@@ -79,7 +82,7 @@ export interface Team {
   created_at: string;
   updated_at: string;
   sport?: Sport | null;
-  captain?: User | null;
+  captain?: PublicUser | null;
   members: TeamMember[];
   member_count: number;
 }
@@ -94,8 +97,8 @@ export interface TeamInvitation {
   created_at: string;
   responded_at?: string | null;
   team?: Team | null;
-  inviter?: User | null;
-  invitee?: User | null;
+  inviter?: PublicUser | null;
+  invitee?: PublicUser | null;
 }
 
 export interface TeamMembershipRequest {
@@ -107,7 +110,7 @@ export interface TeamMembershipRequest {
   created_at: string;
   responded_at?: string | null;
   team?: Team | null;
-  user?: User | null;
+  user?: PublicUser | null;
 }
 
 export interface MatchParticipant {
@@ -117,7 +120,7 @@ export interface MatchParticipant {
   team_side: string;
   status: ParticipantStatus;
   joined_at: string;
-  user?: User | null;
+  user?: PublicUser | null;
 }
 
 export interface MatchChallenge {
@@ -179,7 +182,7 @@ export interface Match {
   created_at: string;
   updated_at: string;
   sport?: Sport | null;
-  creator?: User | null;
+  creator?: PublicUser | null;
   venue?: Venue | null;
   host_team?: Team | null;
   opposing_team?: Team | null;

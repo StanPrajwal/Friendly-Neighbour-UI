@@ -1,13 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { CricketMatchConfigCreate, CricketLiveScore, TossDecision, User } from "@/types";
+import { CricketMatchConfigCreate, CricketLiveScore, TossDecision, PublicUser } from "@/types";
 import { api } from "@/lib/api";
 import { X, Play, Loader2, Trophy, Zap, Target } from "lucide-react";
 
 interface CricketMatchSetupModalProps {
   matchId: string;
-  participants: { user?: User | null }[];
+  participants: { user?: PublicUser | null }[];
   /** Host and opposing teams, when the match is between two teams */
   teams?: { id: string; name: string }[];
   defaultOvers?: number;
@@ -44,7 +44,7 @@ export function CricketMatchSetupModal({
 
   const players = participants
     .map((p) => p.user)
-    .filter((u): u is User => Boolean(u));
+    .filter((u): u is PublicUser => Boolean(u));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
