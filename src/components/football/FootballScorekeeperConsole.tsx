@@ -49,6 +49,7 @@ export function FootballScorekeeperConsole({
   const [selectedTeam, setSelectedTeam] = useState<FootballTeamSide>("TEAM_A");
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>("");
   const [selectedSubInId, setSelectedSubInId] = useState<string>("");
+  const [selectedAssistId, setSelectedAssistId] = useState<string>("");
   const [cardType, setCardType] = useState<"YELLOW_CARD" | "RED_CARD">("YELLOW_CARD");
   const [eventNotes, setEventNotes] = useState<string>("");
   const [adjustMinute, setAdjustMinute] = useState<number>(liveScore.clock.current_minute);
@@ -123,6 +124,7 @@ export function FootballScorekeeperConsole({
   const resetModalState = () => {
     setSelectedPlayerId("");
     setSelectedSubInId("");
+    setSelectedAssistId("");
     setEventNotes("");
   };
 
@@ -427,6 +429,27 @@ export function FootballScorekeeperConsole({
               </select>
             </div>
 
+            {/* Assist selection: feeds players' assist stats */}
+            <div>
+              <label className="text-[11px] font-semibold text-zinc-400 uppercase">
+                Assist By (Optional)
+              </label>
+              <select
+                value={selectedAssistId}
+                onChange={(e) => setSelectedAssistId(e.target.value)}
+                className="w-full mt-1 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500"
+              >
+                <option value="">No assist</option>
+                {participants
+                  .filter((p) => p.user_id !== selectedPlayerId)
+                  .map((p) => (
+                    <option key={p.user_id} value={p.user_id}>
+                      {p.user?.full_name || p.user_id}
+                    </option>
+                  ))}
+              </select>
+            </div>
+
             {/* Note */}
             <div>
               <label className="text-[11px] font-semibold text-zinc-400 uppercase">
@@ -443,7 +466,9 @@ export function FootballScorekeeperConsole({
 
             <Button
               type="button"
-              onClick={() => handleSubmitEvent("GOAL")}
+              onClick={() =>
+                handleSubmitEvent("GOAL", { secondary_player_id: selectedAssistId || undefined })
+              }
               disabled={submitting}
               className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold h-10 text-xs mt-2"
             >

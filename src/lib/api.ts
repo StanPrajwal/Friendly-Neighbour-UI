@@ -107,6 +107,15 @@ class ApiClient {
     return res;
   }
 
+  async claimGuestAccount(data: { email: string; password: string }): Promise<TokenResponse> {
+    const res = await this.request<TokenResponse>("/auth/claim-guest", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+    this.setTokens(res);
+    return res;
+  }
+
   logout() {
     this.clearTokens();
   }
@@ -137,7 +146,15 @@ class ApiClient {
       skill_level: string;
       primary_position?: string | null;
       secondary_position?: string | null;
+      strength_tags?: string[];
     }[];
+    is_discoverable?: boolean;
+    accepts_match_requests?: boolean;
+    area_label?: string;
+    home_lat?: number;
+    home_lng?: number;
+    clear_home_location?: boolean;
+    availability?: import("@/types").AvailabilitySlot[];
   }): Promise<PlayerProfile> {
     return this.request<PlayerProfile>("/users/me/profile", {
       method: "PUT",
@@ -392,6 +409,20 @@ class ApiClient {
     );
   }
 
+  /** Join from a shared link with just a name; signs this browser in as the new guest. */
+  async guestJoinMatch(
+    matchId: string,
+    data: { full_name: string; phone?: string },
+    teamSide: string = "UNASSIGNED"
+  ): Promise<import("@/types").GuestJoinResponse> {
+    const res = await this.request<import("@/types").GuestJoinResponse>(
+      `/matches/${matchId}/guest-join?team_side=${teamSide}`,
+      { method: "POST", body: JSON.stringify(data) }
+    );
+    this.setTokens(res.tokens);
+    return res;
+  }
+
   async withdrawFromMatch(matchId: string): Promise<void> {
     return this.request<void>(`/matches/${matchId}/withdraw`, {
       method: "POST",
@@ -603,8 +634,71 @@ class ApiClient {
     return this.request<import("@/types").PlayerMatchHistoryItem[]>(`/users/${userId}/matches`);
   }
 
-  async getUserCareerStats(userId: string): Promise<import("@/types").PlayerCareerStats> {
-    return this.request<import("@/types").PlayerCareerStats>(`/users/${userId}/stats`);
+  async getUserCareerStats(
+    userId: string,
+    filters: { match_format?: string; period?: import("@/types").StatsPeriod } = {}
+  ): Promise<import("@/types").PlayerCareerStats> {
+    const query = new URLSearchParams();
+    if (filters.match_format) query.append("match_format", filters.match_format);
+    if (filters.period && filters.period !== "all") query.append("period", filters.period);
+    const qs = query.toString();
+    return this.request<import("@/types").PlayerCareerStats>(`/users/${userId}/stats${qs ? `?${qs}` : ""}`);
+  }
+
+  // --- Find Players & Match Requests ---
+  async getStrengthTags(sportSlug: string): Promise<import("@/types").StrengthTag[]> {
+    return this.request<import("@/types").StrengthTag[]>(`/sports/${sportSlug}/strength-tags`);
+  }
+
+  async findPlayers(
+    matchId: string,
+    filters: import("@/types").FindPlayersFilters = {}
+  ): Promise<import("@/types").PlayerCard[]> {
+    const query = new URLSearchParams();
+    filters.tags?.forEach((t) => query.append("tags", t));
+    if (filters.skill_level) query.append("skill_level", filters.skill_level);
+    if (filters.max_distance_km) query.append("max_distance_km", String(filters.max_distance_km));
+    if (filters.played_with_me) query.append("played_with_me", "true");
+    if (filters.available_only) query.append("available_only", "true");
+    if (filters.min_rating !== undefined) query.append("min_rating", String(filters.min_rating));
+    const qs = query.toString();
+    return this.request<import("@/types").PlayerCard[]>(`/matches/${matchId}/find-players${qs ? `?${qs}` : ""}`);
+  }
+
+  async sendMatchRequests(
+    matchId: string,
+    data: { player_ids: string[]; message?: string }
+  ): Promise<import("@/types").MatchRequestSendResult> {
+    return this.request<import("@/types").MatchRequestSendResult>(`/matches/${matchId}/requests`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getMatchRequests(matchId: string): Promise<import("@/types").MatchRequest[]> {
+    return this.request<import("@/types").MatchRequest[]>(`/matches/${matchId}/requests`);
+  }
+
+  async cancelMatchRequest(matchId: string, requestId: string): Promise<void> {
+    return this.request<void>(`/matches/${matchId}/requests/${requestId}`, { method: "DELETE" });
+  }
+
+  async getMyMatchRequests(status?: import("@/types").MatchRequestStatus): Promise<import("@/types").MatchRequest[]> {
+    return this.request<import("@/types").MatchRequest[]>(`/match-requests/me${status ? `?status=${status}` : ""}`);
+  }
+
+  async respondToMatchRequest(
+    requestId: string,
+    data: { status: "ACCEPTED" | "DECLINED"; decline_reason?: import("@/types").DeclineReason }
+  ): Promise<import("@/types").MatchRequest> {
+    return this.request<import("@/types").MatchRequest>(`/match-requests/${requestId}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getMatchPlayerStats(matchId: string): Promise<import("@/types").MatchPlayerStats> {
+    return this.request<import("@/types").MatchPlayerStats>(`/matches/${matchId}/player-stats`);
   }
 
   async getTeamMatchHistory(teamId: string): Promise<import("@/types").TeamMatchHistoryItem[]> {

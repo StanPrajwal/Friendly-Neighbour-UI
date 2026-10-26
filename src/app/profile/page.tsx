@@ -2,6 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { ClaimAccountCard } from "@/components/matches/ClaimAccountCard";
+import { PlayerStatsPanel } from "@/components/stats/PlayerStatsPanel";
+import { RatingBadge } from "@/components/stats/RatingBadge";
+import { StrengthPicker } from "@/components/players/StrengthPicker";
+import { FindableSettingsCard } from "@/components/players/FindableSettingsCard";
 import {
   User as UserIcon,
   MapPin,
@@ -10,7 +15,6 @@ import {
   Save,
   Trophy,
   Activity,
-  Sparkles,
   Mail,
   Users,
   XCircle,
@@ -28,7 +32,6 @@ import {
   PlayerSportPreference,
   TeamInvitation,
   TeamMembershipRequest,
-  PlayerCareerStats,
   PlayerMatchHistoryItem,
 } from "@/types";
 import { Button } from "@/components/ui/Button";
@@ -56,7 +59,7 @@ export default function ProfilePage() {
   
   // Sports preferences map: sportId -> { skill_level, primary_position }
   const [sportPrefs, setSportPrefs] = useState<
-    Record<string, { enabled: boolean; skill_level: SkillLevel; primary_position: string }>
+    Record<string, { enabled: boolean; skill_level: SkillLevel; primary_position: string; strength_tags: string[] }>
   >({});
 
   // Team Invitations & Requests
@@ -64,9 +67,7 @@ export default function ProfilePage() {
   const [myRequests, setMyRequests] = useState<TeamMembershipRequest[]>([]);
 
   // Career Statistics & Match History
-  const [careerStats, setCareerStats] = useState<PlayerCareerStats | null>(null);
   const [matchHistory, setMatchHistory] = useState<PlayerMatchHistoryItem[]>([]);
-  const [loadingStats, setLoadingStats] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
 
   const [saving, setSaving] = useState(false);
@@ -89,19 +90,12 @@ export default function ProfilePage() {
 
   const loadStatsAndHistory = async () => {
     if (!user) return;
-    setLoadingStats(true);
     setLoadingHistory(true);
     try {
-      const [stats, history] = await Promise.all([
-        api.getUserCareerStats(user.id),
-        api.getUserMatchHistory(user.id),
-      ]);
-      setCareerStats(stats);
-      setMatchHistory(history);
+      setMatchHistory(await api.getUserMatchHistory(user.id));
     } catch (e) {
       console.error("Failed to load user stats and history", e);
     } finally {
-      setLoadingStats(false);
       setLoadingHistory(false);
     }
   };
@@ -129,12 +123,13 @@ export default function ProfilePage() {
       setPreferredSide(profile.preferred_side || "Right");
 
       // Initialize sports map from saved preferences
-      const prefMap: Record<string, { enabled: boolean; skill_level: SkillLevel; primary_position: string }> = {};
+      const prefMap: Record<string, { enabled: boolean; skill_level: SkillLevel; primary_position: string; strength_tags: string[] }> = {};
       profile.sport_preferences.forEach((sp) => {
         prefMap[sp.sport_id] = {
           enabled: true,
           skill_level: sp.skill_level,
           primary_position: sp.primary_position || "",
+          strength_tags: sp.strength_tags || [],
         };
       });
       setSportPrefs(prefMap);
@@ -174,6 +169,7 @@ export default function ProfilePage() {
             enabled: true,
             skill_level: current?.skill_level || "INTERMEDIATE",
             primary_position: current?.primary_position || defaultPos,
+            strength_tags: current?.strength_tags || [],
           },
         };
       }
@@ -200,6 +196,16 @@ export default function ProfilePage() {
     }));
   };
 
+  const handleStrengthsChange = (sportId: string, tags: string[]) => {
+    setSportPrefs((prev) => ({
+      ...prev,
+      [sportId]: {
+        ...prev[sportId],
+        strength_tags: tags,
+      },
+    }));
+  };
+
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -213,6 +219,7 @@ export default function ProfilePage() {
           sport_id,
           skill_level: val.skill_level,
           primary_position: val.primary_position,
+          strength_tags: val.strength_tags,
         }));
 
       await api.updateProfile({
@@ -247,6 +254,8 @@ export default function ProfilePage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
+      {user.is_guest && <ClaimAccountCard />}
+
       {/* Header Profile Summary */}
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 p-6 rounded-2xl bg-zinc-900 border border-zinc-800">
         <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-3xl font-black text-zinc-950 shadow-md">
@@ -259,7 +268,7 @@ export default function ProfilePage() {
               {user.role}
             </Badge>
           </div>
-          <p className="text-xs text-zinc-400">{user.email}</p>
+          <p className="text-xs text-zinc-400">{user.is_guest ? "Guest player" : user.email}</p>
           <div className="flex items-center justify-center sm:justify-start gap-3 pt-1 text-xs text-zinc-400">
             {city && (
               <span className="flex items-center gap-1">
@@ -505,6 +514,14 @@ export default function ProfilePage() {
                             ))}
                           </select>
                         </div>
+
+                        <div className="sm:col-span-2">
+                          <StrengthPicker
+                            sportSlug={sport.slug}
+                            selected={pref.strength_tags || []}
+                            onChange={(tags) => handleStrengthsChange(sport.id, tags)}
+                          />
+                        </div>
                       </div>
                     )}
                   </div>
@@ -522,120 +539,12 @@ export default function ProfilePage() {
         </form>
       )}
 
-      {/* Tab 2: Career Statistics */}
-      {activeTab === "stats" && (
-        <div className="space-y-6">
-          {loadingStats ? (
-            <LoadingSpinner message="Calculating verified match statistics..." className="py-12" />
-          ) : (
-            <>
-              {/* Cricket Stats Card */}
-              <Card>
-                <CardHeader
-                  title="Cricket Career Statistics"
-                  description="Aggregated performance figures across all completed friendly cricket matches."
-                />
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
-                    <span className="text-2xl font-black text-zinc-100">
-                      {careerStats?.cricket.matches_played || 0}
-                    </span>
-                    <span className="text-xs text-zinc-400 mt-1">Matches Played</span>
-                  </div>
-                  <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
-                    <span className="text-2xl font-black text-emerald-400">
-                      {careerStats?.cricket.total_runs || 0}
-                    </span>
-                    <span className="text-xs text-zinc-400 mt-1">Runs Scored</span>
-                  </div>
-                  <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
-                    <span className="text-2xl font-black text-amber-400">
-                      {careerStats?.cricket.strike_rate?.toFixed(1) || "0.0"}
-                    </span>
-                    <span className="text-xs text-zinc-400 mt-1">Strike Rate</span>
-                  </div>
-                  <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
-                    <span className="text-2xl font-black text-rose-400">
-                      {careerStats?.cricket.wickets_taken || 0}
-                    </span>
-                    <span className="text-xs text-zinc-400 mt-1">Wickets Taken</span>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-4 mt-4 pt-4 border-t border-zinc-800 text-center">
-                  <div>
-                    <span className="text-lg font-bold text-zinc-200">
-                      {careerStats?.cricket.balls_faced || 0}
-                    </span>
-                    <p className="text-[11px] text-zinc-400">Balls Faced</p>
-                  </div>
-                  <div>
-                    <span className="text-lg font-bold text-zinc-200">
-                      {careerStats?.cricket.overs_bowled || 0}
-                    </span>
-                    <p className="text-[11px] text-zinc-400">Overs Bowled</p>
-                  </div>
-                  <div>
-                    <span className="text-lg font-bold text-zinc-200">
-                      {careerStats?.cricket.bowling_economy?.toFixed(2) || "0.00"}
-                    </span>
-                    <p className="text-[11px] text-zinc-400">Economy Rate</p>
-                  </div>
-                </div>
-              </Card>
-
-              {/* Football Stats Card */}
-              <Card>
-                <CardHeader
-                  title="Football Career Statistics"
-                  description="Aggregated match records across all completed football fixtures."
-                />
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
-                    <span className="text-2xl font-black text-zinc-100">
-                      {careerStats?.football.matches_played || 0}
-                    </span>
-                    <span className="text-xs text-zinc-400 mt-1">Matches Played</span>
-                  </div>
-                  <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
-                    <span className="text-2xl font-black text-emerald-400">
-                      {careerStats?.football.goals || 0}
-                    </span>
-                    <span className="text-xs text-zinc-400 mt-1">Goals Scored</span>
-                  </div>
-                  <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
-                    <span className="text-2xl font-black text-yellow-400">
-                      {careerStats?.football.yellow_cards || 0}
-                    </span>
-                    <span className="text-xs text-zinc-400 mt-1">Yellow Cards</span>
-                  </div>
-                  <div className="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col items-center justify-center text-center">
-                    <span className="text-2xl font-black text-red-500">
-                      {careerStats?.football.red_cards || 0}
-                    </span>
-                    <span className="text-xs text-zinc-400 mt-1">Red Cards</span>
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-4 border-t border-zinc-800 text-center">
-                  <span className="text-lg font-bold text-zinc-200">
-                    {careerStats?.football.substitutions_in || 0}
-                  </span>
-                  <p className="text-[11px] text-zinc-400">Substitutions Recorded</p>
-                </div>
-              </Card>
-
-              {/* Verified stats badge note */}
-              <div className="p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800 text-xs text-zinc-400 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>
-                  Statistics are calculated strictly from official completed games. Cancelled matches are never counted toward records.
-                </span>
-              </div>
-            </>
-          )}
-        </div>
+      {activeTab === "profile" && profile && (
+        <FindableSettingsCard key={profile.updated_at} profile={profile} isGuest={!!user.is_guest} onSaved={refreshProfile} />
       )}
+
+      {/* Tab 2: Career Statistics */}
+      {activeTab === "stats" && <PlayerStatsPanel userId={user.id} />}
 
       {/* Tab 3: Match History */}
       {activeTab === "history" && (
@@ -695,6 +604,12 @@ export default function ProfilePage() {
                             </>
                           )}
                         </div>
+                        {(m.player_line || m.performance_rating != null) && (
+                          <p className="flex items-center gap-2 text-xs font-semibold text-amber-300">
+                            {m.player_line && <span>You: {m.player_line}</span>}
+                            {m.performance_rating != null && <RatingBadge rating={m.performance_rating} />}
+                          </p>
+                        )}
                         {m.score_summary && (
                           <p className="text-xs text-zinc-300">
                             Score: {m.score_summary}

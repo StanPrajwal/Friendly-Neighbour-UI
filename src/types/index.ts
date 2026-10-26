@@ -31,8 +31,17 @@ export interface PlayerSportPreference {
   skill_level: SkillLevel;
   primary_position?: string | null;
   secondary_position?: string | null;
+  /** Up to 3 keys from the sport's strength list, e.g. "fast_bowler" */
+  strength_tags?: string[];
   sport?: Sport | null;
 }
+
+export interface StrengthTag {
+  key: string;
+  label: string;
+}
+
+export type AvailabilitySlot = "WEEKDAY_MORNING" | "WEEKDAY_EVENING" | "WEEKEND_MORNING" | "WEEKEND_EVENING";
 
 export interface PlayerProfile {
   id: string;
@@ -41,9 +50,75 @@ export interface PlayerProfile {
   city?: string | null;
   avatar_url?: string | null;
   preferred_side?: string | null;
+  area_label?: string | null;
   sport_preferences: PlayerSportPreference[];
+  // "Let organizers find you" (only on your own profile)
+  is_discoverable?: boolean;
+  accepts_match_requests?: boolean;
+  /** Rounded to ~1 km, never shown to others */
+  home_lat?: number | null;
+  home_lng?: number | null;
+  availability?: AvailabilitySlot[];
   created_at: string;
   updated_at: string;
+}
+
+/** A findable player as an organizer sees them: never phone, email or exact location. */
+export interface PlayerCard {
+  user_id: string;
+  full_name: string;
+  avatar_url?: string | null;
+  area_label?: string | null;
+  city?: string | null;
+  distance_band?: "<2 km" | "2-5 km" | "5-10 km" | "10+ km" | null;
+  skill_level?: SkillLevel | null;
+  primary_position?: string | null;
+  strength_tags: string[];
+  matches_played: number;
+  rating?: number | null;
+  played_with_you: number;
+  available_at_match_time: boolean;
+  request_status?: MatchRequestStatus | null;
+}
+
+export type MatchRequestStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "CANCELLED" | "EXPIRED";
+export type DeclineReason = "NOT_FREE" | "TOO_FAR" | "NOT_MY_LEVEL";
+
+export interface MatchRequest {
+  id: string;
+  match_id: string;
+  organizer_id: string;
+  organizer_name: string;
+  player_id: string;
+  player_name: string;
+  message?: string | null;
+  status: MatchRequestStatus;
+  decline_reason?: DeclineReason | null;
+  resulting_participant_status?: "CONFIRMED" | "WAITLIST" | null;
+  expires_at: string;
+  created_at: string;
+  responded_at?: string | null;
+  match_title: string;
+  match_format: string;
+  sport_slug?: string | null;
+  venue_name: string;
+  city?: string | null;
+  scheduled_start_time: string;
+  available_slots: number;
+}
+
+export interface MatchRequestSendResult {
+  sent: MatchRequest[];
+  skipped: { player_id: string; reason: string }[];
+}
+
+export interface FindPlayersFilters {
+  tags?: string[];
+  skill_level?: SkillLevel;
+  max_distance_km?: number;
+  played_with_me?: boolean;
+  available_only?: boolean;
+  min_rating?: number;
 }
 
 export interface User {
@@ -53,12 +128,14 @@ export interface User {
   phone?: string | null;
   role: UserRole;
   is_active: boolean;
+  /** Joined from a shared link with just a name; email is a placeholder until claimed */
+  is_guest?: boolean;
   created_at: string;
   profile?: PlayerProfile | null;
 }
 
 /** Another user as the API shows them: no email or phone number */
-export type PublicUser = Omit<User, "email" | "phone">;
+export type PublicUser = Omit<User, "email" | "phone" | "is_guest">;
 
 export interface TeamMember {
   id: string;
@@ -238,6 +315,11 @@ export interface TokenResponse {
   refresh_token: string;
   token_type: string;
   expires_in: number;
+}
+
+export interface GuestJoinResponse {
+  join: MatchJoinResponse;
+  tokens: TokenResponse;
 }
 
 export interface ApiError {
@@ -514,7 +596,10 @@ export type NotificationType =
   | "MATCH_DETAILS_UPDATED"
   | "UPCOMING_MATCH_REMINDER"
   | "MATCH_COMPLETED"
-  | "SCORE_UPDATE";
+  | "SCORE_UPDATE"
+  | "MATCH_REQUEST"
+  | "MATCH_REQUEST_ACCEPTED"
+  | "MATCH_REQUEST_DECLINED";
 
 export interface NotificationItem {
   id: string;
@@ -538,33 +623,102 @@ export interface NotificationUnreadCountResponse {
   unread_count: number;
 }
 
+export interface CricketFormItem {
+  match_id: string;
+  match_date: string;
+  match_format: string;
+  batted: boolean;
+  runs: number;
+  balls_faced: number;
+  not_out: boolean;
+  balls_bowled: number;
+  wickets: number;
+  runs_conceded: number;
+  performance_rating?: number | null;
+}
+
+export interface FootballFormItem {
+  match_id: string;
+  match_date: string;
+  match_format: string;
+  goals: number;
+  assists: number;
+  yellow_cards: number;
+  red_cards: number;
+  performance_rating?: number | null;
+}
+
 export interface CricketPlayerStats {
   matches_played: number;
+  /** System rating 0-10, recency weighted; null until 3 matches are rated */
+  rating: number | null;
+  rated_matches: number;
+  // Batting
   innings_batted: number;
+  not_outs: number;
   total_runs: number;
   balls_faced: number;
   strike_rate: number;
+  /** null until the player has been out */
+  batting_average: number | null;
+  highest_score: number;
+  highest_score_not_out: boolean;
   fours: number;
   sixes: number;
-  highest_score: number;
+  thirties: number;
+  fifties: number;
+  hundreds: number;
+  ducks: number;
+  dot_ball_percentage: number;
+  boundary_percentage: number;
+  // Bowling
+  innings_bowled: number;
+  balls_bowled: number;
+  /** Cricket notation: 12.3 = 12 overs and 3 balls */
   overs_bowled: number;
-  wickets_taken: number;
+  maidens: number;
   runs_conceded: number;
+  wickets_taken: number;
+  best_bowling: string | null;
+  bowling_average: number | null;
+  bowling_strike_rate: number | null;
   bowling_economy: number;
+  bowling_dot_ball_percentage: number;
+  wides: number;
+  no_balls: number;
+  three_wicket_hauls: number;
+  // Fielding
+  catches: number;
+  run_outs: number;
+  stumpings: number;
+  recent_form: CricketFormItem[];
 }
 
 export interface FootballPlayerStats {
   matches_played: number;
+  rating: number | null;
+  rated_matches: number;
   goals: number;
+  penalty_goals: number;
   own_goals: number;
+  assists: number;
+  goal_contributions: number;
+  goals_per_match: number;
   yellow_cards: number;
   red_cards: number;
   substitutions_in: number;
+  recent_form: FootballFormItem[];
 }
+
+export type StatsPeriod = "all" | "year" | "last10";
 
 export interface PlayerCareerStats {
   user_id: string;
   user_name: string;
+  match_format?: string | null;
+  period: StatsPeriod;
+  /** Formats the player has played, per sport slug */
+  formats: Record<string, string[]>;
   cricket: CricketPlayerStats;
   football: FootballPlayerStats;
 }
@@ -584,6 +738,22 @@ export interface PlayerMatchHistoryItem {
   score_summary?: string | null;
   final_result?: string | null;
   has_scorecard: boolean;
+  /** This player's own numbers, e.g. "42* (28) · 2/18 (3 ov) · 1 ct" */
+  player_line?: string | null;
+  performance_rating?: number | null;
+}
+
+export interface MatchPlayerStatLine {
+  user_id: string;
+  full_name: string;
+  line?: string | null;
+  performance_rating?: number | null;
+}
+
+export interface MatchPlayerStats {
+  match_id: string;
+  player_of_the_match?: MatchPlayerStatLine | null;
+  players: MatchPlayerStatLine[];
 }
 
 export interface TeamMatchHistoryItem {

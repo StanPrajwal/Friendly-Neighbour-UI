@@ -12,6 +12,8 @@ interface AuthContextType {
   register: (data: { email: string; password: string; full_name: string; phone?: string }) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
+  /** Reload the signed-in user, e.g. after tokens were set by a guest join */
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -85,6 +87,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         register,
         logout,
         refreshProfile,
+        refreshUser: fetchUserData,
       }}
     >
       {children}

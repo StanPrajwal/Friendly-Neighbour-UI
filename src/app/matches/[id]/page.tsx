@@ -30,7 +30,7 @@ import {
   Check,
 } from "lucide-react";
 import { api } from "@/lib/api";
-import { Match, MatchParticipant, Team, CricketLiveScore } from "@/types";
+import { Match, MatchParticipant, MatchRequest, Team, CricketLiveScore } from "@/types";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -54,6 +54,12 @@ import { FootballScorekeeperConsole } from "@/components/football/FootballScorek
 import { FootballMatchSetupModal } from "@/components/football/FootballMatchSetupModal";
 import { FootballLiveScore } from "@/types";
 import { MatchRulesEditModal } from "@/components/matches/MatchRulesEditModal";
+import { ShareMatchButtons } from "@/components/matches/ShareMatchButtons";
+import { GuestJoinCard } from "@/components/matches/GuestJoinCard";
+import { ClaimAccountCard } from "@/components/matches/ClaimAccountCard";
+import { MatchPerformanceCard } from "@/components/stats/MatchPerformanceCard";
+import { FindPlayersPanel } from "@/components/players/FindPlayersPanel";
+import { MatchRequestCard } from "@/components/players/MatchRequestCard";
 
 
 
@@ -120,6 +126,19 @@ export default function MatchDetailsPage({
     loadMatch();
   }, [matchId, user?.id]);
 
+  // Someone opening the match from a request notification can answer it right here
+  const [pendingRequest, setPendingRequest] = useState<MatchRequest | null>(null);
+  useEffect(() => {
+    if (!user) {
+      setPendingRequest(null);
+      return;
+    }
+    api
+      .getMyMatchRequests("PENDING")
+      .then((reqs) => setPendingRequest(reqs.find((r) => r.match_id === matchId) ?? null))
+      .catch(() => setPendingRequest(null));
+  }, [matchId, user]);
+
   if (loading) {
     return <LoadingSpinner message="Entering match lobby..." className="py-20" />;
   }
@@ -148,9 +167,13 @@ export default function MatchDetailsPage({
   const filledSlots = match.total_slots - match.available_slots;
   const progressPercent = Math.min(100, Math.round((filledSlots / match.total_slots) * 100));
 
+  const isJoinable = match.status === "OPEN" || match.status === "FULL";
+  const isShareable = !["CANCELLED", "COMPLETED"].includes(match.status);
+
   const handleJoin = async () => {
     if (!user) {
-      router.push("/login");
+      // People arriving from a shared link join with just their name
+      document.getElementById("guest-join")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     setJoining(true);
@@ -331,7 +354,7 @@ export default function MatchDetailsPage({
               </Button>
             )}
 
-            {!myParticipant ? (
+            {!user ? null : !myParticipant ? (
               match.status === "OPEN" ? (
                 <Button size="md" onClick={handleJoin} isLoading={joining} className="shadow-lg shadow-emerald-950/60">
                   <Zap className="w-4 h-4 mr-1.5" /> Join Match
@@ -389,7 +412,25 @@ export default function MatchDetailsPage({
               style={{ width: `${progressPercent}%` }}
             />
           </div>
+          {isShareable && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+              <span className="text-xs text-zinc-400">Need more players? Send the link to your group.</span>
+              <ShareMatchButtons match={match} />
+            </div>
+          )}
         </div>
+
+        {!user && isJoinable && (
+          <GuestJoinCard
+            matchId={matchId}
+            teamSide={selectedSide}
+            isFull={match.status === "FULL"}
+            onJoined={(message) => {
+              setStatusMessage({ type: "success", text: message });
+              loadMatch();
+            }}
+          />
+        )}
 
         {/* Custom House Rules Badges */}
         {match.rule_mode === "CASUAL" && match.custom_rules && Object.keys(match.custom_rules).length > 0 && (
@@ -434,6 +475,30 @@ export default function MatchDetailsPage({
           </p>
         )}
       </div>
+
+      {user?.is_guest && <ClaimAccountCard />}
+
+      {pendingRequest && (
+        <MatchRequestCard
+          request={pendingRequest}
+          showMatchLink={false}
+          onResponded={(updated) => {
+            setPendingRequest(null);
+            setStatusMessage({
+              type: "success",
+              text:
+                updated.status === "DECLINED"
+                  ? "Request declined."
+                  : updated.resulting_participant_status === "WAITLIST"
+                  ? "The match filled up, so you're on the waitlist."
+                  : "You're in! See you at the ground.",
+            });
+            loadMatch();
+          }}
+        />
+      )}
+
+      {isCreator && match.status === "OPEN" && <FindPlayersPanel match={match} />}
 
       {/* Cricket Live Scoring Section */}
       {isCricket && (
@@ -574,6 +639,8 @@ export default function MatchDetailsPage({
           )}
         </div>
       )}
+
+      {match.status === "COMPLETED" && <MatchPerformanceCard matchId={matchId} />}
 
       {/* Ground Venue & Map Navigation */}
       <Card>
@@ -793,7 +860,7 @@ export default function MatchDetailsPage({
                 </div>
                 <span>Available Open Slot</span>
               </div>
-              {!myParticipant && (
+              {!myParticipant && isJoinable && (
                 <button
                   type="button"
                   onClick={handleJoin}

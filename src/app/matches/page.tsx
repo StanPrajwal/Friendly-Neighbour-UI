@@ -25,6 +25,7 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { MatchRequestsInbox } from "@/components/players/MatchRequestsInbox";
 
 export default function MatchesPage() {
   const { user } = useAuth();
@@ -101,6 +102,8 @@ export default function MatchesPage() {
           </Button>
         </Link>
       </div>
+
+      <MatchRequestsInbox />
 
       {/* Filter and Search Bar */}
       <Card className="p-4 sm:p-5">
