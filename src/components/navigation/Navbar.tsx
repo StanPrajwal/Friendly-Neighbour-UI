@@ -54,10 +54,10 @@ export const Navbar: React.FC = () => {
               />
             </div>
             <div className="flex flex-col">
-              <span className="font-bold text-base tracking-tight text-zinc-100 flex items-center gap-1.5">
+              <span className="font-bold text-base tracking-tight text-zinc-100 flex items-center gap-1.5 whitespace-nowrap">
                 Friendly Neighbour
               </span>
-              <span className="text-[10px] text-emerald-400 font-semibold tracking-wider uppercase -mt-0.5">
+              <span className="text-[10px] text-emerald-400 font-semibold tracking-wider uppercase -mt-0.5 whitespace-nowrap">
                 Sports Community
               </span>
             </div>
@@ -72,14 +72,17 @@ export const Navbar: React.FC = () => {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
+                  title={item.label}
+                  aria-label={item.label}
+                  className={`flex items-center gap-2 px-2.5 xl:px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
                     isActive
                       ? "text-emerald-400 bg-emerald-950/40 border border-emerald-800/40"
                       : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900"
                   }`}
                 >
                   <Icon className="w-4 h-4" />
-                  {item.label}
+                  {/* Icons only below 1280px, where five labels don't fit beside the account controls */}
+                  <span className="hidden xl:inline">{item.label}</span>
                 </Link>
               );
             })}
@@ -98,10 +101,12 @@ export const Navbar: React.FC = () => {
                   <div className="w-7 h-7 rounded-full bg-emerald-600/30 text-emerald-400 font-bold text-xs flex items-center justify-center">
                     {user.full_name.charAt(0)}
                   </div>
-                  <span className="text-xs font-medium text-zinc-200">{user.full_name}</span>
-                  <Badge variant={user.role === "CAPTAIN" ? "captain" : "player"}>
-                    {user.role}
-                  </Badge>
+                  <span className="hidden xl:inline text-xs font-medium text-zinc-200 whitespace-nowrap">{user.full_name}</span>
+                  <span className="hidden xl:inline-flex">
+                    <Badge variant={user.role === "CAPTAIN" ? "captain" : "player"}>
+                      {user.role}
+                    </Badge>
+                  </span>
                 </Link>
                 <button
                   onClick={logout}
