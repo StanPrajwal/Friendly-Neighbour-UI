@@ -645,6 +645,121 @@ class ApiClient {
     return this.request<import("@/types").PlayerCareerStats>(`/users/${userId}/stats${qs ? `?${qs}` : ""}`);
   }
 
+  // --- Tournaments ---
+  async checkTournamentCapacity(data: import("@/types").CapacityCheck): Promise<import("@/types").CapacityResult> {
+    return this.request<import("@/types").CapacityResult>("/tournaments/capacity-check", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async createTournament(data: import("@/types").TournamentCreate): Promise<import("@/types").Tournament> {
+    return this.request<import("@/types").Tournament>("/tournaments", { method: "POST", body: JSON.stringify(data) });
+  }
+
+  async updateTournament(
+    id: string,
+    data: Partial<import("@/types").TournamentSettings>
+  ): Promise<import("@/types").Tournament> {
+    return this.request<import("@/types").Tournament>(`/tournaments/${id}`, { method: "PUT", body: JSON.stringify(data) });
+  }
+
+  async getTournaments(params: { city?: string } = {}): Promise<import("@/types").Tournament[]> {
+    const qs = params.city ? `?city=${encodeURIComponent(params.city)}` : "";
+    return this.request<import("@/types").Tournament[]>(`/tournaments${qs}`);
+  }
+
+  async getMyTournaments(): Promise<import("@/types").Tournament[]> {
+    return this.request<import("@/types").Tournament[]>("/tournaments/mine");
+  }
+
+  async getTournament(id: string): Promise<import("@/types").Tournament> {
+    return this.request<import("@/types").Tournament>(`/tournaments/${id}`);
+  }
+
+  async setTournamentStatus(
+    id: string,
+    status: "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "CANCELLED"
+  ): Promise<import("@/types").Tournament> {
+    return this.request<import("@/types").Tournament>(`/tournaments/${id}/status`, {
+      method: "POST",
+      body: JSON.stringify({ status }),
+    });
+  }
+
+  async getTournamentTeams(id: string): Promise<import("@/types").TournamentTeam[]> {
+    return this.request<import("@/types").TournamentTeam[]>(`/tournaments/${id}/teams`);
+  }
+
+  async getTournamentTeam(id: string, teamId: string): Promise<import("@/types").TournamentTeam> {
+    return this.request<import("@/types").TournamentTeam>(`/tournaments/${id}/teams/${teamId}`);
+  }
+
+  async registerTournamentTeam(
+    id: string,
+    data: { name: string; players?: string }
+  ): Promise<{ team: import("@/types").TournamentTeam; players: import("@/types").PlayersAddResult }> {
+    return this.request(`/tournaments/${id}/teams`, { method: "POST", body: JSON.stringify(data) });
+  }
+
+  async setTournamentTeamStatus(
+    id: string,
+    teamId: string,
+    status: "APPROVED" | "REJECTED"
+  ): Promise<import("@/types").TournamentTeam> {
+    return this.request<import("@/types").TournamentTeam>(`/tournaments/${id}/teams/${teamId}/status`, {
+      method: "PUT",
+      body: JSON.stringify({ status }),
+    });
+  }
+
+  async withdrawTournamentTeam(id: string, teamId: string): Promise<import("@/types").TournamentTeam> {
+    return this.request<import("@/types").TournamentTeam>(`/tournaments/${id}/teams/${teamId}/withdraw`, {
+      method: "POST",
+    });
+  }
+
+  async addTournamentPlayers(id: string, teamId: string, text: string): Promise<import("@/types").PlayersAddResult> {
+    return this.request<import("@/types").PlayersAddResult>(`/tournaments/${id}/teams/${teamId}/players`, {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    });
+  }
+
+  async updateTournamentPlayer(
+    id: string,
+    teamId: string,
+    playerId: string,
+    data: { jersey_number?: number; is_vice_captain?: boolean }
+  ): Promise<import("@/types").TournamentTeam> {
+    return this.request<import("@/types").TournamentTeam>(`/tournaments/${id}/teams/${teamId}/players/${playerId}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async removeTournamentPlayer(id: string, teamId: string, playerId: string): Promise<void> {
+    return this.request<void>(`/tournaments/${id}/teams/${teamId}/players/${playerId}`, { method: "DELETE" });
+  }
+
+  async getPlayerClaimLink(
+    id: string,
+    teamId: string,
+    playerId: string
+  ): Promise<{ token: string; expires_at: string }> {
+    return this.request(`/tournaments/${id}/teams/${teamId}/players/${playerId}/claim-link`, { method: "POST" });
+  }
+
+  /** Claim a profile from a captain's link; signs the browser in as that player. */
+  async claimProfile(data: { token: string; email: string; password: string }): Promise<TokenResponse> {
+    const res = await this.request<TokenResponse>("/auth/claim-profile", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+    this.setTokens(res);
+    return res;
+  }
+
   // --- Find Players & Match Requests ---
   async getStrengthTags(sportSlug: string): Promise<import("@/types").StrengthTag[]> {
     return this.request<import("@/types").StrengthTag[]>(`/sports/${sportSlug}/strength-tags`);

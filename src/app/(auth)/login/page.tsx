@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { LogIn, AlertCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { nextPath } from "@/lib/redirect";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card, CardHeader } from "@/components/ui/Card";
@@ -31,7 +32,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      router.push("/profile");
+      router.push(nextPath(window.location.search));
     } catch (err: unknown) {
       const e = err as { message?: string };
       setError(e.message || "Failed to sign in. Please verify your credentials.");

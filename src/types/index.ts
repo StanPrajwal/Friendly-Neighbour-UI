@@ -849,3 +849,115 @@ export interface MonitoringSnapshot {
   rate_limits: MonitoringRateLimiter[];
   recent_errors: MonitoringRecentError[];
 }
+
+// --- Tournaments ---
+export type TournamentFormat = "KNOCKOUT" | "LEAGUE" | "POOLS_KNOCKOUT";
+export type TournamentStatus =
+  | "DRAFT"
+  | "REGISTRATION_OPEN"
+  | "REGISTRATION_CLOSED"
+  | "IN_PROGRESS"
+  | "COMPLETED"
+  | "CANCELLED";
+export type TieResolution = "SUPER_OVER" | "ORGANIZER_DECIDES";
+export type TournamentTeamStatus = "PENDING" | "APPROVED" | "WAITLIST" | "REJECTED" | "WITHDRAWN";
+
+export interface TournamentSettings {
+  name: string;
+  description?: string | null;
+  city?: string | null;
+  venue_name?: string | null;
+  start_date: string;
+  end_date: string;
+  match_format: string;
+  format: TournamentFormat;
+  /** Pools format only; 1 = one pool (pools are optional) */
+  pool_count?: number | null;
+  advance_per_pool?: number | null;
+  team_cap: number;
+  roster_min: number;
+  roster_max: number;
+  auto_approve: boolean;
+  tie_resolution: TieResolution;
+  registration_closes_at?: string | null;
+  grounds?: number | null;
+  match_days?: number | null;
+  slots_per_day?: number | null;
+}
+
+export interface TournamentCreate extends TournamentSettings {
+  sport_id: string;
+}
+
+export interface Tournament extends TournamentSettings {
+  id: string;
+  sport_id: string;
+  organizer_id: string;
+  organizer_name: string;
+  status: TournamentStatus;
+  sport?: Sport | null;
+  counts: { approved: number; pending: number; waitlist: number };
+  spots_left: number;
+  registration_open: boolean;
+  created_at: string;
+  is_organizer: boolean;
+  my_team_id?: string | null;
+}
+
+export interface CapacityCheck {
+  teams: number;
+  format: TournamentFormat;
+  pool_count?: number | null;
+  advance_per_pool?: number | null;
+  grounds?: number | null;
+  match_days?: number | null;
+  slots_per_day?: number | null;
+}
+
+export interface CapacityResult {
+  teams: number;
+  format: TournamentFormat;
+  pool_sizes?: number[] | null;
+  pool_matches: number;
+  knockout_teams: number;
+  knockout_matches: number;
+  matches_needed: number;
+  slots_available?: number | null;
+  /** null until grounds, days and slots are given */
+  fits?: boolean | null;
+  notes: string[];
+  suggested: { format: TournamentFormat; pool_count?: number | null; advance_per_pool?: number | null };
+}
+
+export interface TournamentPlayer {
+  id: string;
+  user_id: string;
+  display_name: string;
+  /** Only for the team's captain and the organizer */
+  phone?: string | null;
+  jersey_number?: number | null;
+  is_captain: boolean;
+  is_vice_captain: boolean;
+  /** Has their own account; false = a profile the captain created that the player can claim */
+  claimed: boolean;
+}
+
+export interface TournamentTeam {
+  id: string;
+  tournament_id: string;
+  name: string;
+  status: TournamentTeamStatus;
+  captain_id: string;
+  captain_name: string;
+  registered_at: string;
+  player_count: number;
+  roster_complete: boolean;
+  waitlist_position?: number | null;
+  players?: TournamentPlayer[] | null;
+}
+
+export interface PlayersAddResult {
+  added: TournamentPlayer[];
+  skipped: string[];
+  warnings: string[];
+}

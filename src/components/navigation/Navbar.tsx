@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import Image from "next/image";
 import {
   Trophy,
+  Medal,
   Compass,
   MapPin,
   User as UserIcon,
@@ -30,6 +31,7 @@ export const Navbar: React.FC = () => {
     { label: "Home", href: "/", icon: Flame },
     { label: "Teams", href: "/teams", icon: Users },
     { label: "Matches", href: "/matches", icon: Trophy },
+    { label: "Tournaments", href: "/tournaments", icon: Medal },
     { label: "Venues", href: "/venues", icon: MapPin },
     { label: "Profile", href: "/profile", icon: UserIcon },
     ...(user?.role === "ADMIN" ? [{ label: "Monitor", href: "/admin/monitoring", icon: Activity }] : []),
@@ -101,8 +103,8 @@ export const Navbar: React.FC = () => {
                   <div className="w-7 h-7 rounded-full bg-emerald-600/30 text-emerald-400 font-bold text-xs flex items-center justify-center">
                     {user.full_name.charAt(0)}
                   </div>
-                  <span className="hidden xl:inline text-xs font-medium text-zinc-200 whitespace-nowrap">{user.full_name}</span>
-                  <span className="hidden xl:inline-flex">
+                  <span className="hidden 2xl:inline text-xs font-medium text-zinc-200 whitespace-nowrap">{user.full_name}</span>
+                  <span className="hidden 2xl:inline-flex">
                     <Badge variant={user.role === "CAPTAIN" ? "captain" : "player"}>
                       {user.role}
                     </Badge>
