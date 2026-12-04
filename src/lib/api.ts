@@ -679,12 +679,59 @@ class ApiClient {
 
   async setTournamentStatus(
     id: string,
-    status: "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "CANCELLED"
+    status: "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "IN_PROGRESS" | "CANCELLED"
   ): Promise<import("@/types").Tournament> {
     return this.request<import("@/types").Tournament>(`/tournaments/${id}/status`, {
       method: "POST",
       body: JSON.stringify({ status }),
     });
+  }
+
+  async getTournamentPools(id: string): Promise<import("@/types").PoolsRead> {
+    return this.request<import("@/types").PoolsRead>(`/tournaments/${id}/pools`);
+  }
+
+  async drawTournamentPools(
+    id: string,
+    data: { method: import("@/types").DrawMethod; seeds?: Record<string, number>; assignments?: Record<string, string> }
+  ): Promise<import("@/types").PoolsRead> {
+    return this.request<import("@/types").PoolsRead>(`/tournaments/${id}/pools/draw`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getTournamentFixtures(id: string): Promise<import("@/types").FixturesRead> {
+    return this.request<import("@/types").FixturesRead>(`/tournaments/${id}/fixtures`);
+  }
+
+  async createTournamentFixtures(
+    id: string,
+    data: import("@/types").FixturesCreate
+  ): Promise<import("@/types").FixturesRead> {
+    return this.request<import("@/types").FixturesRead>(`/tournaments/${id}/fixtures`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async clearTournamentFixtures(id: string): Promise<void> {
+    return this.request<void>(`/tournaments/${id}/fixtures`, { method: "DELETE" });
+  }
+
+  async updateTournamentFixture(
+    id: string,
+    fixtureId: string,
+    data: { scheduled_at?: string; ground?: number }
+  ): Promise<import("@/types").FixturesRead> {
+    return this.request<import("@/types").FixturesRead>(`/tournaments/${id}/fixtures/${fixtureId}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getTournamentStandings(id: string): Promise<import("@/types").StandingsRead> {
+    return this.request<import("@/types").StandingsRead>(`/tournaments/${id}/standings`);
   }
 
   async getTournamentTeams(id: string): Promise<import("@/types").TournamentTeam[]> {

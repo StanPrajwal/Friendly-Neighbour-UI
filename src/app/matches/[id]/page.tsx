@@ -167,8 +167,10 @@ export default function MatchDetailsPage({
   const filledSlots = match.total_slots - match.available_slots;
   const progressPercent = Math.min(100, Math.round((filledSlots / match.total_slots) * 100));
 
-  const isJoinable = match.status === "OPEN" || match.status === "FULL";
-  const isShareable = !["CANCELLED", "COMPLETED"].includes(match.status);
+  // Tournament games: rosters come from the teams, so nobody joins, withdraws or invites here
+  const tournament = match.tournament ?? null;
+  const isJoinable = !tournament && (match.status === "OPEN" || match.status === "FULL");
+  const isShareable = !tournament && !["CANCELLED", "COMPLETED"].includes(match.status);
 
   const handleJoin = async () => {
     if (!user) {
@@ -267,11 +269,17 @@ export default function MatchDetailsPage({
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Back button */}
       <Link
-        href="/matches"
+        href={tournament ? `/tournaments/${tournament.id}` : "/matches"}
         className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200 transition-colors"
       >
-        <ArrowLeft className="w-3.5 h-3.5" /> Back to Matches
+        <ArrowLeft className="w-3.5 h-3.5" /> {tournament ? `Back to ${tournament.name}` : "Back to Matches"}
       </Link>
+      {tournament && (
+        <p className="text-xs font-semibold text-emerald-400">
+          {tournament.name} · {tournament.stage === "POOL" && tournament.pool ? `Pool ${tournament.pool} · ` : ""}Match{" "}
+          {tournament.fixture_number}
+        </p>
+      )}
 
       {/* Main Banner */}
       <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-5">
@@ -355,7 +363,7 @@ export default function MatchDetailsPage({
             )}
 
             {!user ? null : !myParticipant ? (
-              match.status === "OPEN" ? (
+              tournament ? null : match.status === "OPEN" ? (
                 <Button size="md" onClick={handleJoin} isLoading={joining} className="shadow-lg shadow-emerald-950/60">
                   <Zap className="w-4 h-4 mr-1.5" /> Join Match
                 </Button>
@@ -369,7 +377,7 @@ export default function MatchDetailsPage({
                 <Badge variant="football" className="py-1.5 px-3 font-bold">
                   <CheckCircle className="w-3.5 h-3.5 mr-1" /> Confirmed Player
                 </Badge>
-                {!isCreator && (
+                {!isCreator && !tournament && (
                   <Button variant="danger" size="sm" onClick={handleWithdraw} isLoading={withdrawing}>
                     <LogOut className="w-3.5 h-3.5 mr-1" /> Withdraw
                   </Button>
@@ -498,7 +506,7 @@ export default function MatchDetailsPage({
         />
       )}
 
-      {isCreator && match.status === "OPEN" && <FindPlayersPanel match={match} />}
+      {isCreator && !tournament && match.status === "OPEN" && <FindPlayersPanel match={match} />}
 
       {/* Cricket Live Scoring Section */}
       {isCricket && (
@@ -803,9 +811,19 @@ export default function MatchDetailsPage({
           description="Confirmed players and open slots."
         />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="space-y-4">
+          {(tournament
+            ? [
+                { key: "TEAM_A", title: match.host_team?.name ?? "Home side" },
+                { key: "TEAM_B", title: match.opposing_team?.name ?? "Away side" },
+              ]
+            : [{ key: "ALL", title: null }]
+          ).map((group) => (
+            <div key={group.key} className="space-y-2">
+              {group.title && <h4 className="text-xs font-bold uppercase tracking-wide text-zinc-400">{group.title}</h4>}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {match.participants
-            .filter((p) => p.status === "CONFIRMED")
+            .filter((p) => p.status === "CONFIRMED" && (group.key === "ALL" || p.team_side === group.key))
             .map((p, idx) => {
               const isPlayerCaptain = p.user_id === match.creator_id;
               const canRemove = isCreator && !isPlayerCaptain;
@@ -847,7 +865,12 @@ export default function MatchDetailsPage({
                 </div>
               );
             })}
+              </div>
+            </div>
+          ))}
+        </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {/* Render remaining open slots */}
           {Array.from({ length: match.available_slots }).map((_, i) => (
             <div

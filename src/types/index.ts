@@ -265,6 +265,14 @@ export interface Match {
   opposing_team?: Team | null;
   participants: MatchParticipant[];
   participant_count: number;
+  /** Set when this match is a tournament fixture: rosters come from the teams */
+  tournament?: {
+    id: string;
+    name: string;
+    fixture_number: number;
+    pool?: string | null;
+    stage: "POOL" | "KNOCKOUT";
+  } | null;
 }
 
 export interface MatchCreate {
@@ -902,6 +910,9 @@ export interface Tournament extends TournamentSettings {
   created_at: string;
   is_organizer: boolean;
   my_team_id?: string | null;
+  /** Schedule settings from the last time fixtures were made */
+  first_match_time?: string | null;
+  slot_minutes?: number | null;
 }
 
 export interface CapacityCheck {
@@ -953,7 +964,101 @@ export interface TournamentTeam {
   player_count: number;
   roster_complete: boolean;
   waitlist_position?: number | null;
+  /** Pool letter once the pools are drawn */
+  pool?: string | null;
   players?: TournamentPlayer[] | null;
+}
+
+export type DrawMethod = "RANDOM" | "SEEDED" | "MANUAL";
+
+export interface PoolTeam {
+  id: string;
+  name: string;
+  seed?: number | null;
+  /** Average match rating of the team's rated players */
+  rating?: number | null;
+}
+
+export interface PoolsRead {
+  pools: { name: string; teams: PoolTeam[] }[];
+  /** Approved teams not in a pool yet */
+  unassigned: PoolTeam[];
+  can_draw: boolean;
+  fixtures_made: boolean;
+}
+
+export interface FixturesCreate {
+  /** Local time of the first slot each day, "07:00" */
+  first_match_time: string;
+  slot_minutes: number;
+  grounds: number;
+  slots_per_day: number;
+}
+
+export interface FixtureSide {
+  team_id?: string | null;
+  name?: string | null;
+  /** Where a knockout side comes from before it is known, e.g. "A1" */
+  source?: string | null;
+  /** "84/3 (5.4)" or "2" */
+  score?: string | null;
+}
+
+export interface Fixture {
+  id: string;
+  number: number;
+  stage: "POOL" | "KNOCKOUT";
+  pool?: string | null;
+  round: number;
+  home: FixtureSide;
+  away: FixtureSide;
+  match_id?: string | null;
+  match_status?: MatchStatus | null;
+  scheduled_at?: string | null;
+  ground?: number | null;
+  winner_team_id?: string | null;
+  result?: string | null;
+}
+
+export interface FixturesRead {
+  fixtures: Fixture[];
+  warnings: string[];
+}
+
+export interface StandingRow {
+  team_id: string;
+  team_name: string;
+  position: number;
+  played: number;
+  won: number;
+  lost: number;
+  /** Draws in football */
+  tied: number;
+  no_result: number;
+  points: number;
+  scored: number;
+  conceded: number;
+  net_run_rate?: number | null;
+  goal_difference: number;
+  /** "W", "L", "T", "N", oldest first */
+  form: string[];
+  /** Which tie-breaker placed the team, when one was needed */
+  note?: string | null;
+  in_qualifying_place: boolean;
+}
+
+export interface PoolStandings {
+  pool: string;
+  rows: StandingRow[];
+  played: number;
+  total: number;
+  complete: boolean;
+  advance: number;
+}
+
+export interface StandingsRead {
+  sport: "cricket" | "football";
+  pools: PoolStandings[];
 }
 
 export interface PlayersAddResult {
